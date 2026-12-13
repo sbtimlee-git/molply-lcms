@@ -458,6 +458,7 @@
           <div class="card-head">
             <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
               <span style="font-size:11.5px;font-weight:700;color:#334155;margin-right:2px;" data-i18n="lblDragTool"></span>
+              <button class="btn btn-sm" id="btnResetZoom" data-i18n="btnResetZoom"></button>
               <button class="btn btn-sm btn-dark drag-btn" data-tool="zoom" data-i18n="toolZoom"></button>
               <button class="btn btn-sm drag-btn" data-tool="spectrum" data-i18n="toolSpectrum"></button>
               <button class="btn btn-sm drag-btn" data-tool="background" data-i18n="toolBackground"></button>
@@ -483,7 +484,6 @@
                 </div>
               </div>
 
-              <button class="btn btn-sm" id="btnResetZoom" data-i18n="btnResetZoom"></button>
               <button class="btn btn-sm hidden" id="btnClearBg" style="background:#fef3c7;color:#92400e;border-color:#fcd34d;"></button>
             </div>
             <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);">
@@ -494,10 +494,10 @@
           <div class="card-subbar">
             <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
               <span style="font-size:11px;font-weight:700;color:var(--muted);margin-right:2px;" data-i18n="lblPeakOverlay"></span>
-              <button class="btn btn-sm btn-toggle-on" id="btnTogglePeakShade" type="button" data-i18n="togglePeakShade"></button>
-              <button class="btn btn-sm btn-toggle-on" id="btnTogglePeakName" type="button" data-i18n="togglePeakName"></button>
+              <button class="btn btn-sm" id="btnTogglePeakShade" type="button" data-i18n="togglePeakShade"></button>
+              <button class="btn btn-sm" id="btnTogglePeakName" type="button" data-i18n="togglePeakName"></button>
               <button class="btn btn-sm btn-toggle-on" id="btnTogglePeakRt" type="button" data-i18n="togglePeakRt"></button>
-              <button class="btn btn-sm btn-toggle-on" id="btnTogglePeakPct" type="button" data-i18n="togglePeakPct"></button>
+              <button class="btn btn-sm" id="btnTogglePeakPct" type="button" data-i18n="togglePeakPct"></button>
             </div>
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
               <div class="font-ctrl">
@@ -766,9 +766,9 @@ const I18N = {
     eicEmptyHint: "스펙트럼 이온이나 Adduct를 클릭하면 EIC가 추가됩니다.",
     privacyNote: "🔒 100% 브라우저 로컬 처리 — 업로드한 LC-MS 데이터는 어떤 서버로도 전송되지 않습니다.",
     lblDragTool: "동작 모드:",
-    toolZoom: "줌 (XY)",
+    toolZoom: "줌",
     toolSpectrum: "MS 구간 선택",
-    toolBackground: "배경 차감 (BG)",
+    toolBackground: "배경 차감",
     btnIntegrate: "적분",
     btnIntegrateManual: "적분 · 수동",
     btnIntegrateRemove: "적분 · 선택 제거",
@@ -787,7 +787,7 @@ const I18N = {
     togglePeakPct: "% 표기",
     zoomHint: "줌 모드: 직사각형 드래그로 XY 영역 확대",
     titleSpectrum: "Mass Spectrum",
-    btnFullMz: "전체 m/z",
+    btnFullMz: "전체",
     topIonsPrefix: "주요 이온 (클릭→EIC):",
     specEmpty: "'MS 구간 선택' 모드에서 크로마토그램을 클릭하거나 드래그하세요.",
     specNoData: "해당 구간에 MS 신호가 없습니다.",
@@ -871,7 +871,7 @@ const I18N = {
     errElem: (e) => `지원되지 않는 원소: ${e}`,
     errIsoNeedFormula: "동위원소 패턴은 분자식 또는 SMILES가 필요합니다.",
     formulaPrefix: "분자식",
-    bgSubtracted: "BG 차감",
+    bgSubtracted: "배경 차감",
   },
   en: {
     tabAnalyze: "Single Run (UV·MS)",
@@ -1065,7 +1065,7 @@ const state = {
   compareIds: [],
   activeTab: "analyze",
   showUV: true, showTIC: true, showBPC: false, showBL: false,
-  showPeakShade: true, showPeakName: true, showPeakRt: true, showPeakPct: true,
+  showPeakShade: false, showPeakName: false, showPeakRt: true, showPeakPct: false,
   chromFontScale: 1.0,
   specFontScale: 1.0,
   chromWidth: null,
@@ -2074,7 +2074,13 @@ function renderSpectrum(specDragBox = null) {
   const pillH = Math.round(18 * fs);
   const padL = Math.round(52 * Math.max(0.8, fs));
   const padR = Math.round(16 * Math.max(0.9, fs));
-  const padT = pillH + 10;
+  ctx.font = `700 ${fPill}px ui-monospace, monospace`;
+  const pillPadX = Math.round(6 * fs);
+  const rtPw = ctx.measureText(rtLabel).width + pillPadX * 2;
+  const bgTxt = sp.bg_scans > 0 ? `${t("bgSubtracted")} (${sp.bg_scans} scans)` : "";
+  const bgPw = bgTxt ? (ctx.measureText(bgTxt).width + pillPadX * 2) : 0;
+  const bgWraps = Boolean(bgTxt && (padL + rtPw + 6 + bgPw > w - 4));
+  const padT = bgWraps ? (pillH * 2 + 14) : (pillH + 10);
   const padB = Math.round(34 * Math.max(0.85, fs));
   const plotW = Math.max(80, w - padL - padR), plotH = Math.max(60, h - padT - padB);
   const x0 = state.specZoomX ? state.specZoomX[0] : Math.max(50, Math.floor(sp.mz[0] / 50) * 50);
@@ -2117,8 +2123,7 @@ function renderSpectrum(specDragBox = null) {
   const drawPill = (x, y, text, bg, border, fg) => {
     ctx.font = `700 ${fPill}px ui-monospace, monospace`;
     const tw = ctx.measureText(text).width;
-    const padX = Math.round(6 * fs);
-    const pw = tw + padX * 2, ph = pillH, r = 4;
+    const pw = tw + pillPadX * 2, ph = pillH, r = 4;
     ctx.beginPath();
     ctx.moveTo(x + r, y); ctx.lineTo(x + pw - r, y); ctx.quadraticCurveTo(x + pw, y, x + pw, y + r);
     ctx.lineTo(x + pw, y + ph - r); ctx.quadraticCurveTo(x + pw, y + ph, x + pw - r, y + ph);
@@ -2128,14 +2133,14 @@ function renderSpectrum(specDragBox = null) {
     ctx.fillStyle = bg; ctx.fill();
     ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = fg; ctx.textAlign = "left";
-    ctx.fillText(text, x + padX, y + Math.round(ph * 0.71));
+    ctx.fillText(text, x + pillPadX, y + Math.round(ph * 0.71));
     return pw;
   };
-  let bx = padL;
-  const pillY = padT - pillH - 5;
-  bx += drawPill(bx, pillY, rtLabel, "#f0fdfa", "#99f6e4", "#0f766e") + 6;
-  if (sp.bg_scans > 0) {
-    drawPill(bx, pillY, `${t("bgSubtracted")} (${sp.bg_scans})`, "#fffbeb", "#fde68a", "#b45309");
+  const pillY1 = bgWraps ? (padT - pillH * 2 - 9) : (padT - pillH - 5);
+  const drawnRtW = drawPill(padL, pillY1, rtLabel, "#f0fdfa", "#99f6e4", "#0f766e");
+  if (bgTxt) {
+    if (bgWraps) drawPill(padL, pillY1 + pillH + 4, bgTxt, "#fffbeb", "#fde68a", "#b45309");
+    else drawPill(padL + drawnRtW + 6, pillY1, bgTxt, "#fffbeb", "#fde68a", "#b45309");
   }
 
   ctx.fillStyle = "#475569"; ctx.font = `600 ${fTitle}px sans-serif`; ctx.textAlign = "center";
