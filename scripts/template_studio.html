@@ -244,8 +244,41 @@
   th, td { padding: 6px 9px; text-align: left; border-bottom: 1px solid #f1f5f9; }
   th { position: sticky; top: 0; background: #f8fafc; font-size: 11px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--border); z-index: 2; white-space: nowrap; }
   tr.clickable:hover { background: #eff6ff; cursor: pointer; }
+  tr.peak-excluded { opacity: 0.5; background: #f8fafc; }
+  tr.peak-major { background: #fffbeb66; }
   .bar-bg { width: 52px; height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
   .bar-fill { height: 100%; background: var(--blue); border-radius: 99px; }
+  .badge-rose { background: #ffe4e6; color: #be123c; }
+
+  .purity-strip {
+    display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px;
+    padding: 10px 12px; background: #f8fafc; border-bottom: 1px solid var(--border);
+  }
+  @media (max-width: 980px) { .purity-strip { grid-template-columns: 1fr; } }
+  .purity-box {
+    background: #fff; border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  }
+  .purity-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .purity-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.02em; }
+  .purity-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .purity-val { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--blue); }
+  .purity-bar-track { width: 100%; height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+  .purity-bar-fill { height: 100%; background: var(--blue); border-radius: 99px; transition: width 0.2s; }
+  .purity-meta { font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .purity-slices { display: flex; flex-wrap: wrap; gap: 5px; }
+  .purity-slice-btn {
+    border: 1px solid var(--border); background: #f8fafc; color: #334155;
+    padding: 3px 7px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; transition: all 0.12s;
+  }
+  .purity-slice-btn:hover { background: #eff6ff; border-color: #93c5fd; color: var(--blue); }
+  .star-btn {
+    border: 1px solid transparent; background: transparent; cursor: pointer;
+    font-size: 14px; line-height: 1; padding: 2px 5px; border-radius: 5px; color: #cbd5e1;
+  }
+  .star-btn:hover { color: #d97706; background: #fef3c7; }
+  .star-btn.active { color: #d97706; }
 
   .banner {
     background: #fff; border: 1px solid var(--border); border-radius: 10px;
@@ -542,15 +575,19 @@
             </label>
           </div>
         </div>
+        <div id="majorPurityPanel" class="purity-strip exp-only hidden"></div>
         <div class="tbl-wrap" style="flex:1;">
           <table>
             <thead>
               <tr>
+                <th class="exp-only" style="width:36px;text-align:center;" data-i18n="colInclude"></th>
+                <th class="exp-only" style="width:44px;text-align:center;">Major</th>
                 <th>#</th>
                 <th data-i18n="colPeak"></th>
                 <th>RT (min.)</th>
                 <th>Area %</th>
                 <th>Base m/z</th>
+                <th class="exp-only" data-i18n="colMsPurity"></th>
                 <th style="width:28px;"></th>
               </tr>
             </thead>
@@ -797,8 +834,34 @@ const I18N = {
     lblProminence: "민감도:",
     lblStartRt: "시작 RT:",
     colPeak: "피크",
+    colInclude: "포함",
+    colMsPurity: "MS 균일도",
     tagManual: "수동",
     noPeaks: "적분된 피크가 없습니다. 상단 '적분 ▾' 메뉴에서 자동 적분 또는 수동 적분을 실행하세요.",
+    purityUvTitle: "Major Peak UV 순도",
+    purityMsTitle: "MS 피크 균일도 (공용리 검사)",
+    purityAutoTag: "자동 최대",
+    purityManualTag: "수동 지정",
+    purityImpurities: "불순물",
+    purityExcluded: "제외",
+    purityResetFilter: "초기화",
+    puritySliceLead: "앞쪽",
+    puritySliceApex: "정점",
+    puritySliceTail: "뒤쪽",
+    purityStatusPure: "단일 피크 추정",
+    purityStatusCaution: "공용리 의심",
+    purityStatusImpure: "공용리 / 혼합",
+    purityStatusNoMs: "MS 스캔 부족",
+    purityCoeluteLabel: "공용리 의심 이온 (클릭→EIC):",
+    puritySliceHint: "구간 클릭 시 해당 위치 MS 스펙트럼 확인",
+    purityAllExcluded: "포함된 피크가 없습니다. 표에서 최소 1개 피크를 체크하세요.",
+    purityExclBadge: "제외",
+    purityRawPrefix: "전체",
+    purityScans: (n) => `${n} scans`,
+    purityPeakCnt: (n) => `${n}개`,
+    toastMajorSet: (lbl) => `Major 피크 지정: ${lbl}`,
+    toastMajorAuto: "Major 피크를 자동 최대 피크로 되돌렸습니다.",
+    toastPurityReset: "순도 제외/지정 설정을 초기화했습니다.",
     titleCompCard: "타겟 화합물 · Adduct 자동 매칭 · 동위원소 패턴 검증",
     quickExamples: "빠른 예시:",
     lblCompName: "화합물명",
@@ -942,8 +1005,34 @@ const I18N = {
     lblProminence: "Prominence:",
     lblStartRt: "Start RT:",
     colPeak: "Peak",
+    colInclude: "Inc.",
+    colMsPurity: "MS Purity",
     tagManual: "Manual",
     noPeaks: "No integrated peaks. Use 'Integrate ▾' above to Auto or Manual integrate.",
+    purityUvTitle: "Major Peak UV Purity",
+    purityMsTitle: "MS Peak Homogeneity (Co-elution)",
+    purityAutoTag: "Auto Largest",
+    purityManualTag: "Selected",
+    purityImpurities: "Impurities",
+    purityExcluded: "Excluded",
+    purityResetFilter: "Reset",
+    puritySliceLead: "Leading",
+    puritySliceApex: "Apex",
+    puritySliceTail: "Tailing",
+    purityStatusPure: "Pure",
+    purityStatusCaution: "Caution",
+    purityStatusImpure: "Co-elution",
+    purityStatusNoMs: "Insufficient MS",
+    purityCoeluteLabel: "Suspected co-eluting ion (click→EIC):",
+    puritySliceHint: "Click a slice to inspect its MS spectrum",
+    purityAllExcluded: "All peaks excluded. Check at least 1 peak in the table.",
+    purityExclBadge: "Excl.",
+    purityRawPrefix: "Raw",
+    purityScans: (n) => `${n} scans`,
+    purityPeakCnt: (n) => `${n} peak${n === 1 ? "" : "s"}`,
+    toastMajorSet: (lbl) => `Major peak set: ${lbl}`,
+    toastMajorAuto: "Reset Major peak to auto-largest.",
+    toastPurityReset: "Reset purity exclusions and Major selection.",
     titleCompCard: "Target Compound · Adduct Matcher · Isotope Pattern Simulator",
     quickExamples: "Quick Examples:",
     lblCompName: "Compound Name",
@@ -1105,6 +1194,8 @@ const state = {
   prominencePct: 2.0,
   rtMin: 0.5,
   peakRanges: [], // unified list: { id, label, rt_start, rt_end, source: "auto"|"manual" }
+  excludedPeakIds: [],
+  majorPeakId: null,
   eicTargets: [],
   cmpSig: "UV",
   cmpMode: "overlay",
@@ -1121,6 +1212,7 @@ let lastChromGeom = null;
 let lastSpecData = null;
 let lastSpecGeom = null;
 let lastPeaks = [];
+let lastPuritySummary = null;
 let lastChromLabels = [];
 let lastSpecLabels = [];
 
@@ -1557,6 +1649,221 @@ function extractSpectrumJS(ms, rtStart, rtEnd, bgStart, bgEnd, delayMin) {
   }
   return { mz, intensity, rel, n_scans: sigIdx.length, bg_scans: bgCount, rt_start: aligned[sigIdx[0]], rt_end: aligned[sigIdx[sigIdx.length - 1]], top };
 }
+
+function computePeakMsPurity(run, peak) {
+  const ms = run?.ms;
+  if (!ms || !ms.rt || !ms.rt.length || !ms.scans) {
+    return { status: "insufficient", score: null, scanCount: 0, lead: null, apex: null, tail: null, coeluting: [] };
+  }
+  const delayMin = state.msDelayMin;
+  const aligned = ms.rt.map((x) => x - delayMin);
+  const inWindow = [];
+  for (let i = 0; i < aligned.length; i++) {
+    if (aligned[i] >= peak.rt_start && aligned[i] <= peak.rt_end) inWindow.push(i);
+  }
+  if (inWindow.length < 3) {
+    return { status: "insufficient", score: null, scanCount: inWindow.length, lead: null, apex: null, tail: null, coeluting: [] };
+  }
+
+  // Filter out extreme low-signal wing scans using baseline-corrected UV (or TIC fallback)
+  let weights = [];
+  if (run.uv && run.uv.rt.length) {
+    const uvRt = run.uv.rt;
+    const { y } = processSignal(run.uv.intensity, state.baselineCorrect, state.smoothWindow);
+    let i0 = 0, i1 = uvRt.length - 1;
+    for (let i = 0; i < uvRt.length; i++) { if (uvRt[i] >= peak.rt_start) { i0 = i; break; } }
+    for (let i = uvRt.length - 1; i >= 0; i--) { if (uvRt[i] <= peak.rt_end) { i1 = i; break; } }
+    const yL = y[i0] || 0, yR = y[i1] || 0, span = Math.max(1e-6, uvRt[i1] - uvRt[i0]);
+    weights = inWindow.map((scanIdx) => {
+      const tScan = aligned[scanIdx];
+      let lo = i0, hi = i1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (uvRt[mid] < tScan) lo = mid + 1; else hi = mid; }
+      const bl = yL + (yR - yL) * Math.max(0, Math.min(1, (tScan - uvRt[i0]) / span));
+      return Math.max(0, (y[lo] || 0) - bl);
+    });
+  } else {
+    weights = inWindow.map((idx) => ms.tic[idx] || 0);
+  }
+  const maxW = Math.max(...weights, 0);
+  let valid = inWindow.filter((_, k) => maxW > 0 ? weights[k] >= maxW * 0.20 : true);
+  if (valid.length < 3) valid = inWindow.filter((_, k) => maxW > 0 ? weights[k] >= maxW * 0.10 : true);
+  if (valid.length < 3) valid = inWindow.slice();
+
+  // Optional background subtraction (unit-mass binned)
+  let bgMap = null;
+  if (state.bgRange) {
+    const a = Math.min(state.bgRange.start, state.bgRange.end);
+    const b = Math.max(state.bgRange.start, state.bgRange.end);
+    const bgIdx = [];
+    for (let i = 0; i < aligned.length; i++) if (aligned[i] >= a && aligned[i] <= b) bgIdx.push(i);
+    if (bgIdx.length) {
+      bgMap = new Map();
+      for (const idx of bgIdx) {
+        for (const [m, v] of ms.scans[idx]) {
+          const bin = Math.round(m);
+          bgMap.set(bin, (bgMap.get(bin) || 0) + v);
+        }
+      }
+      for (const [k, v] of bgMap.entries()) bgMap.set(k, v / bgIdx.length);
+    }
+  }
+
+  // Partition valid scans into Leading / Apex / Tailing
+  const n = valid.length;
+  let leadIdx, apexIdx, tailIdx;
+  if (n >= 6) {
+    const cut1 = Math.floor(n / 3);
+    const cut2 = Math.ceil((2 * n) / 3);
+    leadIdx = valid.slice(0, cut1);
+    apexIdx = valid.slice(cut1, cut2);
+    tailIdx = valid.slice(cut2);
+  } else {
+    const mid = Math.floor(n / 2);
+    leadIdx = valid.slice(0, Math.max(1, mid));
+    apexIdx = [valid[mid]];
+    tailIdx = valid.slice(Math.min(n - 1, mid + 1));
+  }
+
+  const buildRegionVec = (idxs) => {
+    const binSum = new Map();
+    const mzWeighted = new Map();
+    for (const idx of idxs) {
+      for (const [m, v] of ms.scans[idx]) {
+        const bin = Math.round(m);
+        binSum.set(bin, (binSum.get(bin) || 0) + v);
+        mzWeighted.set(bin, (mzWeighted.get(bin) || 0) + m * v);
+      }
+    }
+    const avg = new Map();
+    let maxI = 0;
+    for (const [bin, sumV] of binSum.entries()) {
+      let val = sumV / idxs.length;
+      if (bgMap) val -= (bgMap.get(bin) || 0);
+      if (val > 0) {
+        avg.set(bin, val);
+        if (val > maxI) maxI = val;
+      }
+    }
+    const vec = new Map();
+    let baseBin = null, baseVal = 0;
+    for (const [bin, val] of avg.entries()) {
+      const rel = maxI > 0 ? (val / maxI) * 100 : 0;
+      if (rel >= 1.5) {
+        vec.set(bin, rel);
+        if (val > baseVal) { baseVal = val; baseBin = bin; }
+      }
+    }
+    const baseMz = baseBin !== null ? +((mzWeighted.get(baseBin) || baseBin) / (binSum.get(baseBin) || 1)).toFixed(1) : null;
+    const exactMzFor = (bin) => +((mzWeighted.get(bin) || bin) / (binSum.get(bin) || 1)).toFixed(1);
+    return {
+      vec,
+      baseBin,
+      baseMz,
+      exactMzFor,
+      rtStart: +aligned[idxs[0]].toFixed(4),
+      rtEnd: +aligned[idxs[idxs.length - 1]].toFixed(4),
+      nScans: idxs.length,
+    };
+  };
+
+  const cosinePct = (va, vb) => {
+    let dot = 0, na = 0, nb = 0;
+    for (const [k, a] of va.entries()) {
+      na += a * a;
+      const b = vb.get(k);
+      if (b) dot += a * b;
+    }
+    for (const b of vb.values()) nb += b * b;
+    if (na <= 0 || nb <= 0) return 0;
+    return +(Math.min(1, dot / (Math.sqrt(na) * Math.sqrt(nb))) * 100).toFixed(1);
+  };
+
+  const lead = buildRegionVec(leadIdx);
+  const apex = buildRegionVec(apexIdx);
+  const tail = buildRegionVec(tailIdx);
+  if (!apex.vec.size || !lead.vec.size || !tail.vec.size) {
+    return { status: "insufficient", score: null, scanCount: valid.length, lead: null, apex: null, tail: null, coeluting: [] };
+  }
+
+  const leadCos = cosinePct(lead.vec, apex.vec);
+  const tailCos = cosinePct(tail.vec, apex.vec);
+  const crossCos = cosinePct(lead.vec, tail.vec);
+  const score = +Math.min(leadCos, tailCos, crossCos).toFixed(1);
+
+  // Detect suspected co-eluting ions enriched on Leading or Tailing edge vs Apex
+  const coeluteMap = new Map();
+  const scanEdge = (edgeObj, side) => {
+    for (const [bin, edgeRel] of edgeObj.vec.entries()) {
+      const apexRel = apex.vec.get(bin) || 0;
+      const ratio = edgeRel / Math.max(apexRel, 1);
+      if (edgeRel >= 12 && (apexRel < 4 || ratio >= 2.2)) {
+        const excess = edgeRel - apexRel;
+        const prev = coeluteMap.get(bin);
+        if (!prev || excess > prev.excess) {
+          coeluteMap.set(bin, { mz: edgeObj.exactMzFor(bin), side, edgeRel: +edgeRel.toFixed(1), apexRel: +apexRel.toFixed(1), excess });
+        }
+      }
+    }
+  };
+  scanEdge(lead, "lead");
+  scanEdge(tail, "tail");
+  const coeluting = Array.from(coeluteMap.values()).sort((a, b) => b.excess - a.excess).slice(0, 3);
+
+  let status = "pure";
+  if (score < 75) status = "impure";
+  else if (score < 92 || coeluting.some((c) => c.edgeRel >= 25)) status = "caution";
+
+  return {
+    status,
+    score,
+    scanCount: valid.length,
+    leadCos,
+    tailCos,
+    crossCos,
+    lead: { rtStart: lead.rtStart, rtEnd: lead.rtEnd, baseMz: lead.baseMz, cos: leadCos, nScans: lead.nScans },
+    apex: { rtStart: apex.rtStart, rtEnd: apex.rtEnd, baseMz: apex.baseMz, nScans: apex.nScans },
+    tail: { rtStart: tail.rtStart, rtEnd: tail.rtEnd, baseMz: tail.baseMz, cos: tailCos, nScans: tail.nScans },
+    coeluting,
+  };
+}
+
+function computeMajorPeakPurity(run, peaks) {
+  const exclSet = new Set(state.excludedPeakIds || []);
+  const included = peaks.filter((p) => !exclSet.has(p.id));
+  const excluded = peaks.filter((p) => exclSet.has(p.id));
+  const includedTotalArea = included.reduce((s, p) => s + p.area, 0);
+
+  let majorPeak = null;
+  let isManualMajor = false;
+  if (state.majorPeakId) {
+    const manual = included.find((p) => p.id === state.majorPeakId);
+    if (manual) { majorPeak = manual; isManualMajor = true; }
+  }
+  if (!majorPeak && included.length) {
+    majorPeak = included.reduce((best, p) => (p.area > best.area ? p : best), included[0]);
+  }
+
+  peaks.forEach((p) => {
+    p.excluded = exclSet.has(p.id);
+    p.purity_pct = (!p.excluded && includedTotalArea > 0) ? +(p.area / includedTotalArea * 100).toFixed(2) : null;
+    p.is_major = !!(majorPeak && p.id === majorPeak.id);
+    p.ms_purity = computePeakMsPurity(run, p);
+  });
+
+  const uvPurityPct = majorPeak && includedTotalArea > 0 ? +(majorPeak.area / includedTotalArea * 100).toFixed(2) : null;
+  const impurityPct = uvPurityPct !== null ? +(Math.max(0, 100 - uvPurityPct)).toFixed(2) : null;
+  return {
+    majorPeak,
+    isManualMajor,
+    uvPurityPct,
+    impurityPct,
+    impurityCount: Math.max(0, included.length - 1),
+    includedCount: included.length,
+    excludedCount: excluded.length,
+    includedTotalArea,
+    msPurity: majorPeak ? majorPeak.ms_purity : null,
+  };
+}
 function extractEICJS(ms, targetMz, tol, delayMin, smoothWin) {
   const lo = targetMz - tol, hi = targetMz + tol, rt = ms.rt.map((x) => x - delayMin);
   let vals = ms.scans.map((sc) => { let s = 0; for (let i = 0; i < sc.length; i++) if (sc[i][0] >= lo && sc[i][0] <= hi) s += sc[i][1]; return s; });
@@ -1898,7 +2205,13 @@ function renderChromatogram(dragBox = null) {
         const showName = state.showPeakName && nameTxt.length > 0;
         const parts = [];
         if (state.showPeakRt) parts.push(`${p.rt.toFixed(2)} min.`);
-        if (state.showPeakPct) parts.push(`(${p.area_pct.toFixed(1)}%)`);
+        if (state.showPeakPct) {
+          if (EDITION === "dev" && lastPuritySummary && lastPuritySummary.excludedCount > 0) {
+            parts.push(p.excluded ? `(${t("purityExclBadge")})` : `(${p.purity_pct.toFixed(1)}%)`);
+          } else {
+            parts.push(`(${p.area_pct.toFixed(1)}%)`);
+          }
+        }
         const metaTxt = parts.join(" ");
         if ((showName || metaTxt) && allowed.has(p.peak_no) && p.rt >= x0 && p.rt <= x1) {
           const nameFont = `700 ${fPkName}px -apple-system, BlinkMacSystemFont, sans-serif`;
@@ -2248,20 +2561,159 @@ function renderSpectrum(specDragBox = null) {
   lastSpecGeom = { padL, plotW, padT, plotH, x0, x1, yMin, yMax, pxToX, xToPx, pxToY, yToPx, vals };
 }
 
-// === RENDER PEAK TABLE ===
+// === RENDER PEAK TABLE & MAJOR PEAK PURITY ===
+function msPurityBadgeHtml(mp) {
+  if (!mp || mp.status === "insufficient" || mp.score === null) {
+    return `<span class="badge" style="font-size:10px;" title="${t("purityStatusNoMs")}">—</span>`;
+  }
+  const cls = mp.status === "pure" ? "badge-green" : (mp.status === "caution" ? "badge-amber" : "badge-rose");
+  const tip = `${t("puritySliceLead")} ${mp.leadCos.toFixed(1)}% · ${t("puritySliceTail")} ${mp.tailCos.toFixed(1)}% (${t("purityScans")(mp.scanCount)})`;
+  return `<span class="badge ${cls} mono" style="font-size:10.5px;" title="${tip}">${mp.score.toFixed(1)}%</span>`;
+}
+
+function renderMajorPurityPanel(summary) {
+  const panel = document.getElementById("majorPurityPanel");
+  if (!panel) return;
+  if (EDITION !== "dev" || !lastPeaks.length) {
+    panel.classList.add("hidden");
+    panel.innerHTML = "";
+    return;
+  }
+  panel.classList.remove("hidden");
+
+  if (!summary || !summary.majorPeak) {
+    panel.innerHTML = `
+      <div class="purity-box" style="grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;">
+        <span style="font-size:12px;color:#64748b;">${t("purityAllExcluded")}</span>
+        <button class="btn btn-sm" onclick="resetPurityFilters()">${t("purityResetFilter")}</button>
+      </div>`;
+    return;
+  }
+
+  const mp = summary.majorPeak;
+  const ms = summary.msPurity;
+  const hasCustom = summary.excludedCount > 0 || summary.isManualMajor;
+  const safeLbl = (mp.label || `Peak ${mp.peak_no}`).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const uvColor = summary.uvPurityPct >= 95 ? "#059669" : (summary.uvPurityPct >= 80 ? "#2563eb" : "#d97706");
+
+  // Right card: MS Homogeneity
+  let msStatusBadge = `<span class="badge">${t("purityStatusNoMs")}</span>`;
+  let msScoreHtml = `<span class="purity-val mono" style="color:#94a3b8;">—</span>`;
+  let msSlicesHtml = "";
+  let msCoeluteHtml = "";
+
+  if (ms && ms.status !== "insufficient" && ms.score !== null) {
+    const statusMap = {
+      pure: ["badge-green", t("purityStatusPure"), "#059669"],
+      caution: ["badge-amber", t("purityStatusCaution"), "#d97706"],
+      impure: ["badge-rose", t("purityStatusImpure"), "#be123c"],
+    };
+    const [bCls, bTxt, sCol] = statusMap[ms.status] || statusMap.pure;
+    msStatusBadge = `<span class="badge ${bCls}">${bTxt}</span>`;
+    msScoreHtml = `<span class="purity-val mono" style="color:${sCol};">${ms.score.toFixed(1)}%</span>
+      <span class="mono" style="font-size:11px;color:#64748b;">(${t("purityScans")(ms.scanCount)})</span>`;
+
+    const mkSlice = (label, obj, showCos) => {
+      if (!obj) return "";
+      const mzTxt = obj.baseMz !== null ? `m/z ${obj.baseMz.toFixed(1)}` : "—";
+      const cosTxt = showCos ? `<strong style="color:${obj.cos >= 92 ? '#059669' : (obj.cos >= 75 ? '#d97706' : '#be123c')};">${obj.cos.toFixed(1)}%</strong>` : "";
+      return `<button class="purity-slice-btn mono" type="button" onclick="inspectPuritySlice(${obj.rtStart}, ${obj.rtEnd})" title="${obj.rtStart.toFixed(3)}–${obj.rtEnd.toFixed(3)} min. (${obj.nScans} scans)">
+        <span style="font-family:sans-serif;font-weight:600;">${label}</span>${cosTxt ? ` ${cosTxt}` : ""}
+        <span style="color:#64748b;">· ${mzTxt}</span>
+      </button>`;
+    };
+    msSlicesHtml = `
+      <div class="purity-slices">
+        ${mkSlice(t("puritySliceLead"), ms.lead, true)}
+        ${mkSlice(t("puritySliceApex"), ms.apex, false)}
+        ${mkSlice(t("puritySliceTail"), ms.tail, true)}
+      </div>
+      <div style="font-size:10.5px;color:#94a3b8;">${t("puritySliceHint")}</div>`;
+
+    if (ms.coeluting && ms.coeluting.length) {
+      msCoeluteHtml = `<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:11px;color:#be123c;margin-top:2px;">
+        <span style="font-weight:600;">⚠ ${t("purityCoeluteLabel")}</span>
+        ${ms.coeluting.map((c) => {
+          const sideTxt = c.side === "lead" ? t("puritySliceLead") : t("puritySliceTail");
+          return `<button class="btn btn-sm mono" type="button" style="background:#fff1f2;color:#be123c;border-color:#fecdd3;padding:2px 6px;" onclick="addEIC(${c.mz}, 'Co-elute ${c.mz.toFixed(1)}')">m/z ${c.mz.toFixed(1)} (${sideTxt} ${c.edgeRel.toFixed(0)}%)</button>`;
+        }).join("")}
+      </div>`;
+    }
+  } else {
+    msSlicesHtml = `<div style="font-size:11px;color:#94a3b8;">${t("purityStatusNoMs")} (${ms ? ms.scanCount : 0} scans)</div>`;
+  }
+
+  panel.innerHTML = `
+    <div class="purity-box" id="uvPurityBox">
+      <div class="purity-head">
+        <span class="purity-label">${t("purityUvTitle")}</span>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <span class="badge badge-amber" style="font-size:10px;">★ ${safeLbl} · ${mp.rt.toFixed(3)} min.</span>
+          <span class="badge" style="font-size:10px;">${summary.isManualMajor ? t("purityManualTag") : t("purityAutoTag")}</span>
+        </div>
+      </div>
+      <div class="purity-main">
+        <span class="purity-val mono" id="majorUvPurityVal" style="color:${uvColor};">${summary.uvPurityPct.toFixed(2)}%</span>
+        <span class="purity-meta">
+          <span>${t("purityImpurities")}: <strong class="mono">${summary.impurityPct.toFixed(2)}%</strong> (${t("purityPeakCnt")(summary.impurityCount)})</span>
+          ${summary.excludedCount > 0 ? `<span>· ${t("purityExcluded")}: <strong class="mono">${t("purityPeakCnt")(summary.excludedCount)}</strong></span>` : ""}
+        </span>
+      </div>
+      <div class="purity-bar-track"><div class="purity-bar-fill" style="width:${Math.min(100, summary.uvPurityPct)}%;background:${uvColor};"></div></div>
+      ${hasCustom ? `<div style="display:flex;justify-content:flex-end;"><button class="btn btn-sm" id="btnResetPurity" type="button" onclick="resetPurityFilters()">${t("purityResetFilter")}</button></div>` : ""}
+    </div>
+    <div class="purity-box" id="msPurityBox">
+      <div class="purity-head">
+        <span class="purity-label">${t("purityMsTitle")}</span>
+        ${msStatusBadge}
+      </div>
+      <div class="purity-main">${msScoreHtml}</div>
+      ${msSlicesHtml}
+      ${msCoeluteHtml}
+    </div>
+  `;
+}
+
 function renderPeaks() {
   const run = getActiveRun();
   lastPeaks = !run ? [] : integrateManual(run, state.peakRanges);
+  lastPuritySummary = (EDITION === "dev" && run && lastPeaks.length) ? computeMajorPeakPurity(run, lastPeaks) : null;
   const cntBadge = document.getElementById("peakCountBadge");
   if (cntBadge) cntBadge.textContent = lastPeaks.length;
 
+  renderMajorPurityPanel(lastPuritySummary);
+
   const tbody = document.getElementById("peakTableBody");
+  const colCount = EDITION === "stable" ? 6 : 9;
   if (!lastPeaks.length) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8;">${t("noPeaks")}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;padding:24px;color:#94a3b8;">${t("noPeaks")}</td></tr>`;
     return;
   }
-  tbody.innerHTML = lastPeaks.map((p) => `
-    <tr class="clickable" onclick="jumpToPeak(${p.rt_start}, ${p.rt_end})">
+  const hasExcl = EDITION === "dev" && lastPuritySummary && lastPuritySummary.excludedCount > 0;
+  tbody.innerHTML = lastPeaks.map((p) => {
+    const isExcl = EDITION === "dev" && p.excluded;
+    const isMajor = EDITION === "dev" && p.is_major;
+    const rowCls = ["clickable", isExcl ? "peak-excluded" : "", isMajor ? "peak-major" : ""].filter(Boolean).join(" ");
+    let pctCellHtml;
+    if (isExcl) {
+      pctCellHtml = `<span class="mono" style="text-decoration:line-through;color:#94a3b8;">${p.area_pct.toFixed(2)}%</span>
+        <span class="badge" style="font-size:9.5px;margin-left:4px;">${t("purityExclBadge")}</span>`;
+    } else if (hasExcl && p.purity_pct !== null) {
+      pctCellHtml = `<div><strong class="mono" style="color:var(--blue);">${p.purity_pct.toFixed(2)}%</strong>
+        <span class="bar-bg"><span class="bar-fill" style="width:${Math.min(100, p.purity_pct)}%"></span></span></div>
+        <div class="mono" style="font-size:10px;color:#94a3b8;">${t("purityRawPrefix")} ${p.area_pct.toFixed(2)}%</div>`;
+    } else {
+      pctCellHtml = `<strong class="mono" style="color:var(--blue);">${p.area_pct.toFixed(2)}%</strong>
+        <span class="bar-bg"><span class="bar-fill" style="width:${Math.min(100, p.area_pct)}%"></span></span>`;
+    }
+    return `
+    <tr class="${rowCls}" onclick="jumpToPeak(${p.rt_start}, ${p.rt_end})">
+      <td class="exp-only" style="text-align:center;" onclick="event.stopPropagation()">
+        <input type="checkbox" ${isExcl ? "" : "checked"} onchange="togglePeakInclude('${p.id}')" style="margin:0;cursor:pointer;" />
+      </td>
+      <td class="exp-only" style="text-align:center;" onclick="event.stopPropagation()">
+        <button class="star-btn ${isMajor ? "active" : ""}" type="button" onclick="setMajorPeak('${p.id}')" ${isExcl ? "disabled style='opacity:0.3;cursor:not-allowed;'" : ""} title="Major Peak">${isMajor ? "★" : "☆"}</button>
+      </td>
       <td style="color:#64748b;">${p.peak_no}</td>
       <td onclick="event.stopPropagation()">
         <div style="display:flex;align-items:center;gap:4px;">
@@ -2270,18 +2722,16 @@ function renderPeaks() {
         </div>
       </td>
       <td><div class="mono" style="font-weight:700;">${p.rt.toFixed(3)} min.</div><div class="mono" style="font-size:10px;color:#94a3b8;">${p.rt_start.toFixed(2)}–${p.rt_end.toFixed(2)} min.</div></td>
-      <td>
-        <strong class="mono" style="color:var(--blue);">${p.area_pct.toFixed(2)}%</strong>
-        <span class="bar-bg"><span class="bar-fill" style="width:${Math.min(100, p.area_pct)}%"></span></span>
-      </td>
+      <td>${pctCellHtml}</td>
       <td>
         ${p.base_peak_mz !== null
           ? `<button class="btn btn-sm mono" style="background:#f0fdfa;color:#0f766e;border-color:#99f6e4;" onclick="event.stopPropagation();addEIC(${p.base_peak_mz}, 'Peak#${p.peak_no} (${p.base_peak_mz.toFixed(1)})')">${p.base_peak_mz.toFixed(1)}</button>`
           : "-"}
       </td>
+      <td class="exp-only">${msPurityBadgeHtml(p.ms_purity)}</td>
       <td onclick="event.stopPropagation()"><button class="btn btn-sm" style="color:var(--rose);padding:2px 6px;" onclick="deletePeakById('${p.id}')" title="Remove">✕</button></td>
-    </tr>
-  `).join("");
+    </tr>`;
+  }).join("");
 }
 
 // === RENDER ISOTOPE CANVAS ===
@@ -2601,6 +3051,8 @@ function captureUndoSnapshot() {
     bgRange: state.bgRange,
     specRel: state.specRel,
     peakRanges: state.peakRanges,
+    excludedPeakIds: state.excludedPeakIds,
+    majorPeakId: state.majorPeakId,
     eicTargets: state.eicTargets,
     chromLabelOffsets: state.chromLabelOffsets,
     specLabelOffsets: state.specLabelOffsets,
@@ -2636,6 +3088,8 @@ function undoLastAction() {
   state.bgRange = s.bgRange;
   state.specRel = s.specRel;
   state.peakRanges = s.peakRanges || [];
+  state.excludedPeakIds = s.excludedPeakIds || [];
+  state.majorPeakId = s.majorPeakId || null;
   state.eicTargets = s.eicTargets || [];
   state.chromLabelOffsets = s.chromLabelOffsets || {};
   state.specLabelOffsets = s.specLabelOffsets || {};
@@ -2665,6 +3119,8 @@ function runAutoIntegrate(showToast = true, recordUndo = true) {
   if (recordUndo) pushUndo();
   const run = getActiveRun();
   state.peakRanges = run ? detectPeaksUV(run) : [];
+  state.excludedPeakIds = [];
+  state.majorPeakId = null;
   refreshAll();
   if (showToast) toast(t("toastAutoInt")(state.peakRanges.length));
 }
@@ -2694,6 +3150,8 @@ window.selectRun = (id) => {
   state.zoomX = null; state.zoomY = {}; state.specZoomX = null; state.specZoomY = null;
   state.bgRange = null;
   state.specLabelOffsets = {};
+  state.excludedPeakIds = [];
+  state.majorPeakId = null;
   const run = getActiveRun();
   state.peakRanges = run ? detectPeaksUV(run) : [];
   if (run?.ms?.tic.length) {
@@ -2707,10 +3165,43 @@ window.deleteRun = (id) => {
   state.compareIds = state.compareIds.filter((x) => x !== id);
   if (state.activeRunId === id) {
     if (state.runs.length) window.selectRun(state.runs[0].run_id);
-    else { state.activeRunId = null; state.peakRanges = []; refreshAll(); }
+    else { state.activeRunId = null; state.peakRanges = []; state.excludedPeakIds = []; state.majorPeakId = null; refreshAll(); }
   } else refreshAll();
 };
 window.jumpToPeak = (s, e) => { pushUndo(); state.selectedRT = { start: s, end: e }; state.specLabelOffsets = {}; renderSpectrum(); };
+window.inspectPuritySlice = (s, e) => { pushUndo(); state.selectedRT = { start: s, end: e }; state.specLabelOffsets = {}; renderSpectrum(); };
+window.togglePeakInclude = (id) => {
+  pushUndo();
+  if (state.excludedPeakIds.includes(id)) {
+    state.excludedPeakIds = state.excludedPeakIds.filter((x) => x !== id);
+  } else {
+    state.excludedPeakIds = [...state.excludedPeakIds, id];
+    if (state.majorPeakId === id) state.majorPeakId = null;
+  }
+  renderPeaks();
+  renderChromatogram();
+};
+window.setMajorPeak = (id) => {
+  if (state.excludedPeakIds.includes(id)) return;
+  pushUndo();
+  if (state.majorPeakId === id) {
+    state.majorPeakId = null;
+    toast(t("toastMajorAuto"));
+  } else {
+    state.majorPeakId = id;
+    const pk = lastPeaks.find((p) => p.id === id);
+    toast(t("toastMajorSet")(pk ? pk.label : id));
+  }
+  renderPeaks();
+};
+window.resetPurityFilters = () => {
+  pushUndo();
+  state.excludedPeakIds = [];
+  state.majorPeakId = null;
+  renderPeaks();
+  renderChromatogram();
+  toast(t("toastPurityReset"));
+};
 window.addEIC = (mz, label, tol = 0.5) => {
   if (!mz || Number.isNaN(mz)) return;
   if (!state.eicTargets.some((et) => Math.abs(et.mz - mz) < 0.05)) {
@@ -2733,11 +3224,14 @@ window.updatePeakLabel = (id, val) => {
   if (item) item.label = val;
   const pk = lastPeaks.find((p) => p.id === id);
   if (pk) pk.label = val;
+  if (EDITION === "dev" && lastPuritySummary?.majorPeak?.id === id) renderMajorPurityPanel(lastPuritySummary);
   renderChromatogram();
 };
 window.deletePeakById = (id) => {
   pushUndo();
   state.peakRanges = state.peakRanges.filter((r) => r.id !== id);
+  state.excludedPeakIds = state.excludedPeakIds.filter((x) => x !== id);
+  if (state.majorPeakId === id) state.majorPeakId = null;
   refreshAll();
   toast(t("toastRemovedPeaks")(1));
 };
@@ -3253,6 +3747,17 @@ function specFileStem() {
 }
 function exportCSV() {
   const run = getActiveRun(); if (!run) return;
+  if (EDITION === "dev") {
+    const rows = [["Run", "Peak #", "Label", "Major", "Included", "RT (min.)", "RT Start", "RT End", "Height", "Area", "Area %", "Purity %", "Base Peak m/z", "MS Homogeneity %"]];
+    lastPeaks.forEach((p) => rows.push([
+      run.metadata.sample_name, p.peak_no, p.label, p.is_major ? "Yes" : "", p.excluded ? "Excluded" : "Yes",
+      p.rt, p.rt_start, p.rt_end, p.height, p.area, p.area_pct, p.purity_pct ?? "", p.base_peak_mz ?? "", p.ms_purity?.score ?? ""
+    ]));
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    downloadBlob(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }), `${run.metadata.sample_name}_peaks.csv`);
+    toast(t("toastCsv"));
+    return;
+  }
   const rows = [["Run", "Peak #", "Label", "RT (min.)", "RT Start", "RT End", "Height", "Area", "Area %", "Base Peak m/z"]];
   lastPeaks.forEach((p) => rows.push([run.metadata.sample_name, p.peak_no, p.label, p.rt, p.rt_start, p.rt_end, p.height, p.area, p.area_pct, p.base_peak_mz ?? ""]));
   const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -3264,14 +3769,24 @@ function exportReportHTML() {
   const imgUrl = canvasToPngDataUrl(document.getElementById("chromCanvas"));
   const specUrl = canvasToPngDataUrl(document.getElementById("specCanvas"));
   const m = run.metadata;
+  const purityBlock = (EDITION === "dev" && lastPuritySummary?.majorPeak)
+    ? `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px 16px;background:#f8fafc;margin:12px 0;">
+        <strong>Major Peak Purity Summary:</strong>
+        ${lastPuritySummary.majorPeak.label} (RT ${lastPuritySummary.majorPeak.rt.toFixed(3)} min.) —
+        <strong>UV Purity: ${lastPuritySummary.uvPurityPct.toFixed(2)}%</strong>
+        (Impurities: ${lastPuritySummary.impurityPct.toFixed(2)}%, Excluded: ${lastPuritySummary.excludedCount}) ·
+        <strong>MS Homogeneity: ${lastPuritySummary.msPurity?.score != null ? lastPuritySummary.msPurity.score.toFixed(1) + "%" : "N/A"}</strong>
+      </div>`
+    : "";
   const html = `<!DOCTYPE html><html lang="${state.lang}"><head><meta charset="utf-8"><title>MolPly-LCMS Report — ${m.sample_name}</title>
   <style>body{font-family:-apple-system,sans-serif;max-width:920px;margin:24px auto;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px 10px;text-align:left}th{background:#f1f5f9}img{max-width:100%;border:1px solid #e2e8f0;border-radius:8px;margin:8px 0}</style></head>
   <body><h1>MolPly-LCMS Analytical Report: ${m.sample_name}</h1>
   <p style="color:#64748b">Instrument: ${m.instrument} | Method: ${m.method_name} | Acquired: ${m.acquired_at} | Solvents: ${m.solvent_a} / ${m.solvent_b} (${m.flow_ml_min} mL/min)</p>
+  ${purityBlock}
   <h2>Chromatogram</h2><img src="${imgUrl}" />
   <h2>Mass Spectrum</h2><img src="${specUrl}" />
-  <h2>Peak Table (Area %)</h2><table><thead><tr><th>#</th><th>Label</th><th>RT (min.)</th><th>Range</th><th>Area</th><th>Area %</th><th>Base m/z</th></tr></thead>
-  <tbody>${lastPeaks.map((p) => `<tr><td>${p.peak_no}</td><td>${p.label}</td><td>${p.rt.toFixed(3)} min.</td><td>${p.rt_start.toFixed(2)}–${p.rt_end.toFixed(2)} min.</td><td>${p.area.toFixed(2)}</td><td><strong>${p.area_pct.toFixed(2)}%</strong></td><td>${p.base_peak_mz ?? "-"}</td></tr>`).join("")}</tbody></table></body></html>`;
+  <h2>Peak Table (Area %)</h2><table><thead><tr><th>#</th><th>Label</th><th>RT (min.)</th><th>Range</th><th>Area</th><th>Area %</th>${EDITION === "dev" ? "<th>Purity %</th><th>MS Purity</th>" : ""}<th>Base m/z</th></tr></thead>
+  <tbody>${lastPeaks.map((p) => `<tr><td>${p.peak_no}</td><td>${p.label}${EDITION === "dev" && p.is_major ? " ★" : ""}</td><td>${p.rt.toFixed(3)} min.</td><td>${p.rt_start.toFixed(2)}–${p.rt_end.toFixed(2)} min.</td><td>${p.area.toFixed(2)}</td><td><strong>${p.area_pct.toFixed(2)}%</strong></td>${EDITION === "dev" ? `<td>${p.excluded ? "Excluded" : (p.purity_pct != null ? p.purity_pct.toFixed(2) + "%" : "-")}</td><td>${p.ms_purity?.score != null ? p.ms_purity.score.toFixed(1) + "%" : "-"}</td>` : ""}<td>${p.base_peak_mz ?? "-"}</td></tr>`).join("")}</tbody></table></body></html>`;
   downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), `${m.sample_name}_report.html`);
   toast(t("toastHtml"));
 }
@@ -3517,6 +4032,8 @@ async function boot() {
   document.getElementById("btnIntClear").onclick = () => {
     pushUndo();
     state.peakRanges = [];
+    state.excludedPeakIds = [];
+    state.majorPeakId = null;
     if (state.dragTool === "remove_peak" || state.dragTool === "manual_peak") setDragTool("zoom");
     refreshAll();
     toast(t("toastClearedPeaks"));
