@@ -16,11 +16,11 @@ MolPly-LCMS is an interactive web workbench for visualizing and analyzing **Agil
   - **Privacy-first**: all binary parsing and signal processing happen 100% locally in your browser.
 - **Bilingual Interface (`KR / EN`)**
   - Instant Korean / English toggle in the top bar with saved preference.
-- **Single Run Analysis (`UV · TIC · BPC · EIC` + `Mass Spectrum` + `UV Purity`)** *(Production & Dev)*
+- **Single Run Analysis (`UV · TIC · BPC · EIC` + `Mass Spectrum` + `Major Peak Purity`)** *(Production & Dev)*
   - X-axis synchronized multi-panel chromatograms with baseline correction, smoothing, and **UV ↔ MS tubing delay alignment**.
   - Interactive drag modes: **Zoom**, **Select MS**, **Subtract BG**, and **Integrate** (Auto / Manual Add / Remove Selected / Clear All).
-  - Resizable charts, per-chart font scaling, draggable in-plot labels, `Reset`, global `Ctrl+Z` undo, transparent PNG export & clipboard copy.
-  - Automatic peak detection & manual range integration for **UV Purity (`Area %`)** with corresponding MS Base Peak `m/z`.
+  - Resizable charts, per-chart font scaling, draggable & hideable in-plot labels, `Reset`, global `Ctrl+Z` undo, transparent PNG export & clipboard copy.
+  - **Major Peak Purity**: Automatic/manual Major Peak designation, peak inclusion/exclusion for UV Area % purity recalculation, plus in-peak **MS Spectral Homogeneity (Leading / Apex / Tailing co-elution check)** with clickable slice inspection.
 - **Target Compound · Adduct Matcher · Isotope Pattern Simulator** *(Dev Preview)*
   - Accepts **Molecular Formula**, **SMILES**, or **Molecular Weight (MW)**.
   - Computes ESI+/ESI- adducts (`[M+H]+`, `[M+Na]+`, `[M+K]+`, `[M+NH4]+`, `[M+ACN+H]+`, `[M+2H]2+`, `[2M+H]+`, `[M-H]-`, `[M+FA-H]-`, `[M+Cl]-`) and checks presence across the run with 1-click **EIC** extraction.

@@ -467,6 +467,8 @@
               <button class="btn btn-sm btn-rose hidden mono" id="btnClickedMzEic"></button>
               <button class="btn btn-sm btn-dark" id="btnSpecRel">%</button>
               <button class="btn btn-sm" id="btnSpecAbs">Counts</button>
+              <button class="btn btn-sm btn-dark" id="btnToggleSpecLabels" type="button" data-i18n="btnSpecLabels"></button>
+              <button class="btn btn-sm hidden" id="btnRestoreSpecLabels" type="button"></button>
               <button class="btn btn-sm" id="btnResetSpecZoom" data-i18n="btnFullMz"></button>
               <div class="font-ctrl">
                 <span class="font-ctrl-lbl" data-i18n="lblFont"></span>
@@ -575,19 +577,19 @@
             </label>
           </div>
         </div>
-        <div id="majorPurityPanel" class="purity-strip exp-only hidden"></div>
+        <div id="majorPurityPanel" class="purity-strip hidden"></div>
         <div class="tbl-wrap" style="flex:1;">
           <table>
             <thead>
               <tr>
-                <th class="exp-only" style="width:36px;text-align:center;" data-i18n="colInclude"></th>
-                <th class="exp-only" style="width:44px;text-align:center;">Major</th>
+                <th style="width:36px;text-align:center;" data-i18n="colInclude"></th>
+                <th style="width:44px;text-align:center;">Major</th>
                 <th>#</th>
                 <th data-i18n="colPeak"></th>
                 <th>RT (min.)</th>
                 <th>Area %</th>
                 <th>Base m/z</th>
-                <th class="exp-only" data-i18n="colMsPurity"></th>
+                <th data-i18n="colMsPurity"></th>
                 <th style="width:28px;"></th>
               </tr>
             </thead>
@@ -827,6 +829,10 @@ const I18N = {
     zoomHint: "줌 모드: 직사각형 드래그로 XY 영역 확대",
     titleSpectrum: "Mass Spectrum",
     btnFullMz: "Reset",
+    btnSpecLabels: "m/z 표기",
+    btnRestoreSpecLabels: (n) => `숨긴 m/z (${n}) 복원`,
+    toastSpecLabelHidden: (mz) => `m/z ${mz} 숫자를 숨겼습니다. (Ctrl+Z로 복원)`,
+    toastSpecLabelsRestored: "숨긴 m/z 숫자를 모두 복원했습니다.",
     topIonsPrefix: "주요 이온 (클릭→EIC):",
     specEmpty: "'MS 구간 선택' 모드에서 크로마토그램을 클릭하거나 드래그하세요.",
     specNoData: "해당 구간에 MS 신호가 없습니다.",
@@ -998,6 +1004,10 @@ const I18N = {
     zoomHint: "Zoom mode: drag a rectangle to zoom XY",
     titleSpectrum: "Mass Spectrum",
     btnFullMz: "Reset",
+    btnSpecLabels: "m/z Labels",
+    btnRestoreSpecLabels: (n) => `Show Hidden (${n})`,
+    toastSpecLabelHidden: (mz) => `Hid m/z ${mz} label. (Ctrl+Z to undo)`,
+    toastSpecLabelsRestored: "Restored all hidden m/z labels.",
     topIonsPrefix: "Top Ions (click → EIC):",
     specEmpty: "Switch to 'Select MS' mode and click or drag across a peak above.",
     specNoData: "No MS signal in the selected region.",
@@ -1185,6 +1195,8 @@ const state = {
   hoverSpecX: null,  // live cursor X px on spectrum (only while hovering)
   chromLabelOffsets: {}, // { [runId]: { [peakId]: { dx, dy } } }
   specLabelOffsets: {},  // { [mzKey]: { dx, dy } }
+  showSpecLabels: true,
+  hiddenSpecLabels: [],  // array of hidden mzKey strings
   hoveredChromLabelId: null,
   hoveredSpecLabelKey: null,
   selectedRT: null,
@@ -2206,7 +2218,7 @@ function renderChromatogram(dragBox = null) {
         const parts = [];
         if (state.showPeakRt) parts.push(`${p.rt.toFixed(2)} min.`);
         if (state.showPeakPct) {
-          if (EDITION === "dev" && lastPuritySummary && lastPuritySummary.excludedCount > 0) {
+          if (lastPuritySummary && lastPuritySummary.excludedCount > 0) {
             parts.push(p.excluded ? `(${t("purityExclBadge")})` : `(${p.purity_pct.toFixed(1)}%)`);
           } else {
             parts.push(`(${p.area_pct.toFixed(1)}%)`);
@@ -2481,7 +2493,9 @@ function renderSpectrum(specDragBox = null) {
   }
   ctx.stroke();
 
-  const placedBoxes = [];
+  const placedNaturalBoxes = [];
+  const hiddenSet = new Set(state.hiddenSpecLabels || []);
+  const showLabels = state.showSpecLabels !== false;
   const peakFont = `600 ${fPeak}px ui-monospace, monospace`;
   const lblH = Math.round(11 * fs);
   for (const p of sp.top) {
@@ -2496,15 +2510,19 @@ function renderSpectrum(specDragBox = null) {
     const anchorX = Math.max(padL + halfW + 3, Math.min(padL + plotW - halfW - 3, apexX));
     const anchorY = Math.max(padT + lblH + 3, Math.min(padT + plotH - 4, apexY - Math.round(4 * fs)));
 
-    const off = state.specLabelOffsets[lbl] || { dx: 0, dy: 0 };
-    const isCustomMoved = Math.abs(off.dx) > 1 || Math.abs(off.dy) > 1;
-    const cx = Math.max(padL + halfW + 3, Math.min(padL + plotW - halfW - 3, anchorX + off.dx));
-    const cy = Math.max(padT + lblH + 3, Math.min(padT + plotH - 4, anchorY + off.dy));
-
-    if (!isCustomMoved && placedBoxes.some((b) => Math.abs(cx - b.cx) < (tw + b.tw) / 2 + 5 && Math.abs(cy - b.cy) < lblH + 4)) {
+    // Always evaluate auto-label collision at the NATURAL (un-dragged) anchor position so
+    // dragging or hiding a label never causes a previously-suppressed minor m/z to pop up.
+    if (placedNaturalBoxes.some((b) => Math.abs(anchorX - b.ax) < (tw + b.tw) / 2 + 5 && Math.abs(anchorY - b.ay) < lblH + 4)) {
       continue;
     }
-    placedBoxes.push({ cx, cy, tw });
+    placedNaturalBoxes.push({ ax: anchorX, ay: anchorY, tw });
+    if (placedNaturalBoxes.length > 7) break;
+
+    if (!showLabels || hiddenSet.has(lbl)) continue;
+
+    const off = state.specLabelOffsets[lbl] || { dx: 0, dy: 0 };
+    const cx = Math.max(padL + halfW + 3, Math.min(padL + plotW - halfW - 3, anchorX + off.dx));
+    const cy = Math.max(padT + lblH + 3, Math.min(padT + plotH - 4, anchorY + off.dy));
 
     const boxX = cx - halfW - 3, boxY = cy - lblH - 1, boxW = tw + 6, boxH = lblH + 5;
     if (cy <= padT + plotH) {
@@ -2520,7 +2538,14 @@ function renderSpectrum(specDragBox = null) {
         ctx.stroke();
         ctx.restore();
       }
-      if (state.hoveredSpecLabelKey === lbl) {
+      const closeR = 6.5;
+      const putLeft = (boxX + boxW + closeR * 2 + 2) > (padL + plotW);
+      const closeCx = putLeft ? (boxX - closeR - 1) : (boxX + boxW + closeR + 1);
+      const closeCy = boxY + boxH / 2;
+      const closeBox = { x: closeCx - closeR - 2, y: closeCy - closeR - 2, w: (closeR + 2) * 2, h: (closeR + 2) * 2 };
+      const isHovered = state.hoveredSpecLabelKey === lbl;
+
+      if (isHovered) {
         ctx.save();
         ctx.fillStyle = "rgba(15, 118, 110, 0.08)";
         ctx.strokeStyle = "rgba(15, 118, 110, 0.55)";
@@ -2529,14 +2554,33 @@ function renderSpectrum(specDragBox = null) {
         ctx.fillRect(boxX, boxY, boxW, boxH);
         ctx.strokeRect(boxX, boxY, boxW, boxH);
         ctx.restore();
+
+        // Draw crisp circular × button to hide this m/z label
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(closeCx, closeCy, closeR, 0, Math.PI * 2);
+        ctx.fillStyle = "#e11d48";
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(closeCx - 2.6, closeCy - 2.6); ctx.lineTo(closeCx + 2.6, closeCy + 2.6);
+        ctx.moveTo(closeCx + 2.6, closeCy - 2.6); ctx.lineTo(closeCx - 2.6, closeCy + 2.6);
+        ctx.stroke();
+        ctx.restore();
       }
       ctx.fillStyle = "#0f172a"; ctx.font = peakFont; ctx.textAlign = "center";
       ctx.fillText(lbl, cx, cy);
-      lastSpecLabels.push({ key: lbl, x: boxX, y: boxY, w: boxW, h: boxH, anchorX, anchorY, padL, plotW, padT, plotH, halfW, lblH });
+      // Include closeBox in hit region when hovered so sliding cursor onto × never drops hover
+      const hitX = isHovered ? Math.min(boxX, closeBox.x) : boxX;
+      const hitR = isHovered ? Math.max(boxX + boxW, closeBox.x + closeBox.w) : (boxX + boxW);
+      const hitY = isHovered ? Math.min(boxY, closeBox.y) : boxY;
+      const hitB = isHovered ? Math.max(boxY + boxH, closeBox.y + closeBox.h) : (boxY + boxH);
+      lastSpecLabels.push({ key: lbl, x: hitX, y: hitY, w: hitR - hitX, h: hitB - hitY, closeBox, anchorX, anchorY, padL, plotW, padT, plotH, halfW, lblH });
     }
-    if (placedBoxes.length >= 7) break;
   }
   ctx.restore();
+  syncSpecLabelControls();
 
   // Live hover dashed cursor line on Mass Spectrum (only while hovering)
   if (!specDragBox && state.hoverSpecX !== null && state.hoverSpecX >= padL && state.hoverSpecX <= padL + plotW) {
@@ -2571,10 +2615,25 @@ function msPurityBadgeHtml(mp) {
   return `<span class="badge ${cls} mono" style="font-size:10.5px;" title="${tip}">${mp.score.toFixed(1)}%</span>`;
 }
 
+function syncSpecLabelControls() {
+  const tog = document.getElementById("btnToggleSpecLabels");
+  if (tog) tog.className = state.showSpecLabels !== false ? "btn btn-sm btn-dark" : "btn btn-sm";
+  const rst = document.getElementById("btnRestoreSpecLabels");
+  if (rst) {
+    const n = (state.hiddenSpecLabels || []).length;
+    if (n > 0 && state.showSpecLabels !== false) {
+      rst.textContent = t("btnRestoreSpecLabels")(n);
+      rst.classList.remove("hidden");
+    } else {
+      rst.classList.add("hidden");
+    }
+  }
+}
+
 function renderMajorPurityPanel(summary) {
   const panel = document.getElementById("majorPurityPanel");
   if (!panel) return;
-  if (EDITION !== "dev" || !lastPeaks.length) {
+  if (!lastPeaks.length) {
     panel.classList.add("hidden");
     panel.innerHTML = "";
     return;
@@ -2677,22 +2736,21 @@ function renderMajorPurityPanel(summary) {
 function renderPeaks() {
   const run = getActiveRun();
   lastPeaks = !run ? [] : integrateManual(run, state.peakRanges);
-  lastPuritySummary = (EDITION === "dev" && run && lastPeaks.length) ? computeMajorPeakPurity(run, lastPeaks) : null;
+  lastPuritySummary = (run && lastPeaks.length) ? computeMajorPeakPurity(run, lastPeaks) : null;
   const cntBadge = document.getElementById("peakCountBadge");
   if (cntBadge) cntBadge.textContent = lastPeaks.length;
 
   renderMajorPurityPanel(lastPuritySummary);
 
   const tbody = document.getElementById("peakTableBody");
-  const colCount = EDITION === "stable" ? 6 : 9;
   if (!lastPeaks.length) {
-    tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;padding:24px;color:#94a3b8;">${t("noPeaks")}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:24px;color:#94a3b8;">${t("noPeaks")}</td></tr>`;
     return;
   }
-  const hasExcl = EDITION === "dev" && lastPuritySummary && lastPuritySummary.excludedCount > 0;
+  const hasExcl = lastPuritySummary && lastPuritySummary.excludedCount > 0;
   tbody.innerHTML = lastPeaks.map((p) => {
-    const isExcl = EDITION === "dev" && p.excluded;
-    const isMajor = EDITION === "dev" && p.is_major;
+    const isExcl = !!p.excluded;
+    const isMajor = !!p.is_major;
     const rowCls = ["clickable", isExcl ? "peak-excluded" : "", isMajor ? "peak-major" : ""].filter(Boolean).join(" ");
     let pctCellHtml;
     if (isExcl) {
@@ -2708,10 +2766,10 @@ function renderPeaks() {
     }
     return `
     <tr class="${rowCls}" onclick="jumpToPeak(${p.rt_start}, ${p.rt_end})">
-      <td class="exp-only" style="text-align:center;" onclick="event.stopPropagation()">
+      <td style="text-align:center;" onclick="event.stopPropagation()">
         <input type="checkbox" ${isExcl ? "" : "checked"} onchange="togglePeakInclude('${p.id}')" style="margin:0;cursor:pointer;" />
       </td>
-      <td class="exp-only" style="text-align:center;" onclick="event.stopPropagation()">
+      <td style="text-align:center;" onclick="event.stopPropagation()">
         <button class="star-btn ${isMajor ? "active" : ""}" type="button" onclick="setMajorPeak('${p.id}')" ${isExcl ? "disabled style='opacity:0.3;cursor:not-allowed;'" : ""} title="Major Peak">${isMajor ? "★" : "☆"}</button>
       </td>
       <td style="color:#64748b;">${p.peak_no}</td>
@@ -2728,7 +2786,7 @@ function renderPeaks() {
           ? `<button class="btn btn-sm mono" style="background:#f0fdfa;color:#0f766e;border-color:#99f6e4;" onclick="event.stopPropagation();addEIC(${p.base_peak_mz}, 'Peak#${p.peak_no} (${p.base_peak_mz.toFixed(1)})')">${p.base_peak_mz.toFixed(1)}</button>`
           : "-"}
       </td>
-      <td class="exp-only">${msPurityBadgeHtml(p.ms_purity)}</td>
+      <td>${msPurityBadgeHtml(p.ms_purity)}</td>
       <td onclick="event.stopPropagation()"><button class="btn btn-sm" style="color:var(--rose);padding:2px 6px;" onclick="deletePeakById('${p.id}')" title="Remove">✕</button></td>
     </tr>`;
   }).join("");
@@ -3056,6 +3114,8 @@ function captureUndoSnapshot() {
     eicTargets: state.eicTargets,
     chromLabelOffsets: state.chromLabelOffsets,
     specLabelOffsets: state.specLabelOffsets,
+    showSpecLabels: state.showSpecLabels,
+    hiddenSpecLabels: state.hiddenSpecLabels,
   });
 }
 
@@ -3093,6 +3153,8 @@ function undoLastAction() {
   state.eicTargets = s.eicTargets || [];
   state.chromLabelOffsets = s.chromLabelOffsets || {};
   state.specLabelOffsets = s.specLabelOffsets || {};
+  state.showSpecLabels = s.showSpecLabels !== false;
+  state.hiddenSpecLabels = s.hiddenSpecLabels || [];
 
   // Sync DOM controls to restored state
   const pair = document.getElementById("analyzeTopCharts");
@@ -3150,6 +3212,7 @@ window.selectRun = (id) => {
   state.zoomX = null; state.zoomY = {}; state.specZoomX = null; state.specZoomY = null;
   state.bgRange = null;
   state.specLabelOffsets = {};
+  state.hiddenSpecLabels = [];
   state.excludedPeakIds = [];
   state.majorPeakId = null;
   const run = getActiveRun();
@@ -3168,8 +3231,8 @@ window.deleteRun = (id) => {
     else { state.activeRunId = null; state.peakRanges = []; state.excludedPeakIds = []; state.majorPeakId = null; refreshAll(); }
   } else refreshAll();
 };
-window.jumpToPeak = (s, e) => { pushUndo(); state.selectedRT = { start: s, end: e }; state.specLabelOffsets = {}; renderSpectrum(); };
-window.inspectPuritySlice = (s, e) => { pushUndo(); state.selectedRT = { start: s, end: e }; state.specLabelOffsets = {}; renderSpectrum(); };
+window.jumpToPeak = (s, e) => { pushUndo(); state.selectedRT = { start: s, end: e }; state.specLabelOffsets = {}; state.hiddenSpecLabels = []; renderSpectrum(); };
+window.inspectPuritySlice = (s, e) => { pushUndo(); state.selectedRT = { start: s, end: e }; state.specLabelOffsets = {}; state.hiddenSpecLabels = []; renderSpectrum(); };
 window.togglePeakInclude = (id) => {
   pushUndo();
   if (state.excludedPeakIds.includes(id)) {
@@ -3224,7 +3287,7 @@ window.updatePeakLabel = (id, val) => {
   if (item) item.label = val;
   const pk = lastPeaks.find((p) => p.id === id);
   if (pk) pk.label = val;
-  if (EDITION === "dev" && lastPuritySummary?.majorPeak?.id === id) renderMajorPurityPanel(lastPuritySummary);
+  if (lastPuritySummary?.majorPeak?.id === id) renderMajorPurityPanel(lastPuritySummary);
   renderChromatogram();
 };
 window.deletePeakById = (id) => {
@@ -3466,6 +3529,7 @@ function initCanvasInteractions() {
         pushUndo();
         state.selectedRT = { start: clickRt, end: null };
         state.specLabelOffsets = {};
+        state.hiddenSpecLabels = [];
         renderSpectrum();
       } else if (state.dragTool === "remove_peak") {
         // Click inside any integrated peak range to remove it
@@ -3506,6 +3570,7 @@ function initCanvasInteractions() {
           pushUndo();
           state.selectedRT = { start: a, end: b };
           state.specLabelOffsets = {};
+          state.hiddenSpecLabels = [];
           state.hoverChromX = null;
           state.hoverUvPoint = null;
           cTip.style.display = "none";
@@ -3566,21 +3631,36 @@ function initCanvasInteractions() {
     }
   });
 
-  // Spectrum hover crosshair + draggable m/z labels + click-to-EIC + 2D XY rectangular zoom
+  // Spectrum hover crosshair + draggable/hideable m/z labels + click-to-EIC + 2D XY rectangular zoom
   const sCanvas = document.getElementById("specCanvas"), sTip = document.getElementById("specTip");
   let sDrag = false, sStartX = 0, sStartY = 0, sCurX = 0, sCurY = 0;
   let dragSpecLbl = null; // { key, startMx, startMy, origDx, origDy, lbl }
 
+  const inRect = (r, px, py) => r && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+  const hideSpecLabel = (key) => {
+    if (!key) return;
+    pushUndo();
+    if (!state.hiddenSpecLabels.includes(key)) state.hiddenSpecLabels = [...state.hiddenSpecLabels, key];
+    state.hoveredSpecLabelKey = null;
+    sCanvas.style.cursor = "crosshair";
+    renderSpectrum();
+    toast(t("toastSpecLabelHidden")(key));
+  };
+
   sCanvas.addEventListener("mousedown", (e) => {
-    if (!lastSpecGeom) return;
+    if (e.button !== 0 || !lastSpecGeom) return;
     const rect = sCanvas.getBoundingClientRect();
     sStartX = e.clientX - rect.left; sStartY = e.clientY - rect.top;
     sCurX = sStartX; sCurY = sStartY;
 
-    // Priority 1: grab an in-plot m/z label to drag inside the spectrum plot area
+    // Priority 1: click hover × button to hide label, or grab an in-plot m/z label to drag
     const hit = hitLabel(lastSpecLabels, sStartX, sStartY);
     if (hit) {
       e.preventDefault();
+      if (state.hoveredSpecLabelKey === hit.key && inRect(hit.closeBox, sStartX, sStartY)) {
+        hideSpecLabel(hit.key);
+        return;
+      }
       pushUndo();
       const curOff = state.specLabelOffsets[hit.key] || { dx: 0, dy: 0 };
       dragSpecLbl = { key: hit.key, startMx: sStartX, startMy: sStartY, origDx: curOff.dx, origDy: curOff.dy, lbl: hit };
@@ -3593,6 +3673,17 @@ function initCanvasInteractions() {
     }
 
     if (sStartX >= lastSpecGeom.padL && sStartX <= lastSpecGeom.padL + lastSpecGeom.plotW) sDrag = true;
+  });
+
+  sCanvas.addEventListener("contextmenu", (e) => {
+    if (!lastSpecGeom) return;
+    const rect = sCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const hit = hitLabel(lastSpecLabels, mx, my);
+    if (hit) {
+      e.preventDefault();
+      hideSpecLabel(hit.key);
+    }
   });
 
   window.addEventListener("mousemove", (e) => {
@@ -3629,7 +3720,7 @@ function initCanvasInteractions() {
       state.hoveredSpecLabelKey = hit.key;
       state.hoverSpecX = null;
       sTip.style.display = "none";
-      sCanvas.style.cursor = "grab";
+      sCanvas.style.cursor = inRect(hit.closeBox, mx, my) ? "pointer" : "grab";
       if (changed) renderSpectrum();
       return;
     } else if (state.hoveredSpecLabelKey !== null) {
@@ -3747,19 +3838,11 @@ function specFileStem() {
 }
 function exportCSV() {
   const run = getActiveRun(); if (!run) return;
-  if (EDITION === "dev") {
-    const rows = [["Run", "Peak #", "Label", "Major", "Included", "RT (min.)", "RT Start", "RT End", "Height", "Area", "Area %", "Purity %", "Base Peak m/z", "MS Homogeneity %"]];
-    lastPeaks.forEach((p) => rows.push([
-      run.metadata.sample_name, p.peak_no, p.label, p.is_major ? "Yes" : "", p.excluded ? "Excluded" : "Yes",
-      p.rt, p.rt_start, p.rt_end, p.height, p.area, p.area_pct, p.purity_pct ?? "", p.base_peak_mz ?? "", p.ms_purity?.score ?? ""
-    ]));
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-    downloadBlob(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }), `${run.metadata.sample_name}_peaks.csv`);
-    toast(t("toastCsv"));
-    return;
-  }
-  const rows = [["Run", "Peak #", "Label", "RT (min.)", "RT Start", "RT End", "Height", "Area", "Area %", "Base Peak m/z"]];
-  lastPeaks.forEach((p) => rows.push([run.metadata.sample_name, p.peak_no, p.label, p.rt, p.rt_start, p.rt_end, p.height, p.area, p.area_pct, p.base_peak_mz ?? ""]));
+  const rows = [["Run", "Peak #", "Label", "Major", "Included", "RT (min.)", "RT Start", "RT End", "Height", "Area", "Area %", "Purity %", "Base Peak m/z", "MS Homogeneity %"]];
+  lastPeaks.forEach((p) => rows.push([
+    run.metadata.sample_name, p.peak_no, p.label, p.is_major ? "Yes" : "", p.excluded ? "Excluded" : "Yes",
+    p.rt, p.rt_start, p.rt_end, p.height, p.area, p.area_pct, p.purity_pct ?? "", p.base_peak_mz ?? "", p.ms_purity?.score ?? ""
+  ]));
   const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
   downloadBlob(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }), `${run.metadata.sample_name}_peaks.csv`);
   toast(t("toastCsv"));
@@ -3769,7 +3852,7 @@ function exportReportHTML() {
   const imgUrl = canvasToPngDataUrl(document.getElementById("chromCanvas"));
   const specUrl = canvasToPngDataUrl(document.getElementById("specCanvas"));
   const m = run.metadata;
-  const purityBlock = (EDITION === "dev" && lastPuritySummary?.majorPeak)
+  const purityBlock = lastPuritySummary?.majorPeak
     ? `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px 16px;background:#f8fafc;margin:12px 0;">
         <strong>Major Peak Purity Summary:</strong>
         ${lastPuritySummary.majorPeak.label} (RT ${lastPuritySummary.majorPeak.rt.toFixed(3)} min.) —
@@ -3785,8 +3868,8 @@ function exportReportHTML() {
   ${purityBlock}
   <h2>Chromatogram</h2><img src="${imgUrl}" />
   <h2>Mass Spectrum</h2><img src="${specUrl}" />
-  <h2>Peak Table (Area %)</h2><table><thead><tr><th>#</th><th>Label</th><th>RT (min.)</th><th>Range</th><th>Area</th><th>Area %</th>${EDITION === "dev" ? "<th>Purity %</th><th>MS Purity</th>" : ""}<th>Base m/z</th></tr></thead>
-  <tbody>${lastPeaks.map((p) => `<tr><td>${p.peak_no}</td><td>${p.label}${EDITION === "dev" && p.is_major ? " ★" : ""}</td><td>${p.rt.toFixed(3)} min.</td><td>${p.rt_start.toFixed(2)}–${p.rt_end.toFixed(2)} min.</td><td>${p.area.toFixed(2)}</td><td><strong>${p.area_pct.toFixed(2)}%</strong></td>${EDITION === "dev" ? `<td>${p.excluded ? "Excluded" : (p.purity_pct != null ? p.purity_pct.toFixed(2) + "%" : "-")}</td><td>${p.ms_purity?.score != null ? p.ms_purity.score.toFixed(1) + "%" : "-"}</td>` : ""}<td>${p.base_peak_mz ?? "-"}</td></tr>`).join("")}</tbody></table></body></html>`;
+  <h2>Peak Table (Area %)</h2><table><thead><tr><th>#</th><th>Label</th><th>RT (min.)</th><th>Range</th><th>Area</th><th>Area %</th><th>Purity %</th><th>MS Purity</th><th>Base m/z</th></tr></thead>
+  <tbody>${lastPeaks.map((p) => `<tr><td>${p.peak_no}</td><td>${p.label}${p.is_major ? " ★" : ""}</td><td>${p.rt.toFixed(3)} min.</td><td>${p.rt_start.toFixed(2)}–${p.rt_end.toFixed(2)} min.</td><td>${p.area.toFixed(2)}</td><td><strong>${p.area_pct.toFixed(2)}%</strong></td><td>${p.excluded ? "Excluded" : (p.purity_pct != null ? p.purity_pct.toFixed(2) + "%" : "-")}</td><td>${p.ms_purity?.score != null ? p.ms_purity.score.toFixed(1) + "%" : "-"}</td><td>${p.base_peak_mz ?? "-"}</td></tr>`).join("")}</tbody></table></body></html>`;
   downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), `${m.sample_name}_report.html`);
   toast(t("toastHtml"));
 }
@@ -4157,7 +4240,19 @@ async function boot() {
     document.getElementById("btnSpecRel").className = "btn btn-sm";
     renderSpectrum();
   };
-  // Mass Spectrum Reset: restore initial zoom, size, font scale, % mode, and dragged m/z labels
+  document.getElementById("btnToggleSpecLabels").onclick = () => {
+    pushUndo();
+    state.showSpecLabels = state.showSpecLabels === false;
+    state.hoveredSpecLabelKey = null;
+    renderSpectrum();
+  };
+  document.getElementById("btnRestoreSpecLabels").onclick = () => {
+    pushUndo();
+    state.hiddenSpecLabels = [];
+    renderSpectrum();
+    toast(t("toastSpecLabelsRestored"));
+  };
+  // Mass Spectrum Reset: restore initial zoom, size, font scale, % mode, and m/z labels
   document.getElementById("btnResetSpecZoom").onclick = () => {
     pushUndo();
     state.specZoomX = null;
@@ -4167,6 +4262,8 @@ async function boot() {
     state.specFontScale = 1.0;
     state.specRel = true;
     state.specLabelOffsets = {};
+    state.showSpecLabels = true;
+    state.hiddenSpecLabels = [];
     const pair = document.getElementById("analyzeTopCharts");
     if (pair) pair.style.gridTemplateColumns = "";
     document.getElementById("btnSpecFontReset").textContent = "100%";
