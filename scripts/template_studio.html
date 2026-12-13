@@ -292,7 +292,6 @@
     </div>
     <nav class="tabs" id="navTabs">
       <button class="tab-btn active" data-tab="analyze" data-i18n="tabAnalyze"></button>
-      <button class="tab-btn" data-tab="compound" data-i18n="tabCompound"></button>
       <button class="tab-btn" data-tab="compare" data-i18n="tabCompare"></button>
       <button class="tab-btn" data-tab="method" data-i18n="tabMethod"></button>
     </nav>
@@ -556,11 +555,9 @@
           </table>
         </div>
       </div>
-    </section>
 
-    <!-- TAB 2: COMPOUND & ISOTOPE -->
-    <section id="tab-compound" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
-      <div class="card">
+      <!-- Target · Adduct · Isotope (below Peak Integration) -->
+      <div class="card" id="targetCompCard">
         <div class="card-head">
           <div class="card-title" data-i18n="titleCompCard"></div>
           <div style="display:flex;gap:5px;align-items:center;font-size:11px;flex-wrap:wrap;" id="compPresetsBar"></div>
@@ -776,7 +773,7 @@ const I18N = {
     menuIntManual: "수동 적분 (추가)",
     menuIntRemove: "선택 제거",
     menuIntClear: "전체 제거",
-    btnResetZoom: "전체 보기",
+    btnResetZoom: "Reset",
     chromHint: "MS 구간 선택 모드에서 클릭/드래그 → 스펙트럼 · 더블클릭: 줌 초기화",
     hintManualPeak: "수동 적분 모드: 크로마토그램에서 구간을 드래그하면 기존 피크를 유지한 채 추가됩니다.",
     hintRemovePeak: "선택 제거 모드: 제거할 피크 영역을 클릭하거나 드래그하세요.",
@@ -787,7 +784,7 @@ const I18N = {
     togglePeakPct: "% 표기",
     zoomHint: "줌 모드: 직사각형 드래그로 XY 영역 확대",
     titleSpectrum: "Mass Spectrum",
-    btnFullMz: "전체",
+    btnFullMz: "Reset",
     topIonsPrefix: "주요 이온 (클릭→EIC):",
     specEmpty: "'MS 구간 선택' 모드에서 크로마토그램을 클릭하거나 드래그하세요.",
     specNoData: "해당 구간에 MS 신호가 없습니다.",
@@ -860,6 +857,10 @@ const I18N = {
     toastSpecCsv: "매스 스펙트럼 CSV 파일을 저장했습니다.",
     toastCopyChrom: "크로마토그램 이미지를 클립보드에 복사했습니다.",
     toastCopySpec: "매스 스펙트럼 이미지를 클립보드에 복사했습니다.",
+    toastUndo: "이전 상태로 되돌렸습니다. (Ctrl+Z)",
+    toastUndoEmpty: "되돌릴 이전 상태가 없습니다.",
+    toastResetChrom: "크로마토그램을 초기 상태로 되돌렸습니다.",
+    toastResetSpec: "Mass Spectrum을 초기 상태로 되돌렸습니다.",
     toastUploaded: (n) => `${n}개의 Agilent .D 샘플을 브라우저에서 직접 파싱했습니다!`,
     errNoSpec: "내보내거나 복사할 매스 스펙트럼이 없습니다.",
     errCopyUnsupported: "이 브라우저에서는 이미지 클립보드 복사가 지원되지 않습니다.",
@@ -906,7 +907,7 @@ const I18N = {
     eicEmptyHint: "Click any spectrum ion or target adduct to add an EIC trace.",
     privacyNote: "🔒 100% Local in Browser — Your LC-MS data never leaves your computer.",
     lblDragTool: "Tool:",
-    toolZoom: "Zoom (XY)",
+    toolZoom: "Zoom",
     toolSpectrum: "Select MS",
     toolBackground: "Subtract BG",
     btnIntegrate: "Integrate",
@@ -916,7 +917,7 @@ const I18N = {
     menuIntManual: "Manual Integrate (Add)",
     menuIntRemove: "Remove Selected",
     menuIntClear: "Clear All",
-    btnResetZoom: "Reset Zoom",
+    btnResetZoom: "Reset",
     chromHint: "Use 'Select MS' to click/drag spectrum · Double-click: reset zoom",
     hintManualPeak: "Manual Integrate: drag a range on the chromatogram to add a peak (existing peaks stay).",
     hintRemovePeak: "Remove Selected: click or drag across integrated peak(s) to remove them.",
@@ -927,7 +928,7 @@ const I18N = {
     togglePeakPct: "% Label",
     zoomHint: "Zoom mode: drag a rectangle to zoom XY",
     titleSpectrum: "Mass Spectrum",
-    btnFullMz: "Full m/z",
+    btnFullMz: "Reset",
     topIonsPrefix: "Top Ions (click → EIC):",
     specEmpty: "Switch to 'Select MS' mode and click or drag across a peak above.",
     specNoData: "No MS signal in the selected region.",
@@ -1000,6 +1001,10 @@ const I18N = {
     toastSpecCsv: "Exported mass spectrum CSV.",
     toastCopyChrom: "Copied chromatogram image to clipboard.",
     toastCopySpec: "Copied mass spectrum image to clipboard.",
+    toastUndo: "Undid last change. (Ctrl+Z)",
+    toastUndoEmpty: "Nothing to undo.",
+    toastResetChrom: "Reset chromatogram to default view.",
+    toastResetSpec: "Reset mass spectrum to default view.",
     toastUploaded: (n) => `Parsed ${n} Agilent .D run(s) locally in browser!`,
     errNoSpec: "No mass spectrum selected to export or copy.",
     errCopyUnsupported: "Clipboard image copy is not supported in this browser.",
@@ -2566,7 +2571,91 @@ function setDragTool(tool) {
   syncToolButtons();
 }
 
-function runAutoIntegrate(showToast = true) {
+// === UNDO HISTORY (Ctrl+Z) ===
+const undoStack = [];
+const MAX_UNDO = 50;
+
+function captureUndoSnapshot() {
+  const pair = document.getElementById("analyzeTopCharts");
+  return JSON.stringify({
+    activeRunId: state.activeRunId,
+    showUV: state.showUV, showTIC: state.showTIC, showBPC: state.showBPC, showBL: state.showBL,
+    showPeakShade: state.showPeakShade, showPeakName: state.showPeakName, showPeakRt: state.showPeakRt, showPeakPct: state.showPeakPct,
+    chromFontScale: state.chromFontScale, specFontScale: state.specFontScale,
+    chromWidth: state.chromWidth, chromHeight: state.chromHeight,
+    specWidth: state.specWidth, specHeight: state.specHeight,
+    gridCols: pair ? pair.style.gridTemplateColumns : "",
+    baselineCorrect: state.baselineCorrect,
+    msDelayMin: state.msDelayMin,
+    smoothWindow: state.smoothWindow,
+    zoomX: state.zoomX, zoomY: state.zoomY,
+    specZoomX: state.specZoomX, specZoomY: state.specZoomY,
+    selectedRT: state.selectedRT,
+    bgRange: state.bgRange,
+    specRel: state.specRel,
+    peakRanges: state.peakRanges,
+    eicTargets: state.eicTargets,
+    chromLabelOffsets: state.chromLabelOffsets,
+    specLabelOffsets: state.specLabelOffsets,
+  });
+}
+
+function pushUndo() {
+  const snap = captureUndoSnapshot();
+  if (undoStack.length && undoStack[undoStack.length - 1] === snap) return;
+  undoStack.push(snap);
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+}
+
+function undoLastAction() {
+  if (!undoStack.length) { toast(t("toastUndoEmpty")); return; }
+  const cur = captureUndoSnapshot();
+  let snapStr = undoStack.pop();
+  while (snapStr === cur && undoStack.length) snapStr = undoStack.pop();
+  if (!snapStr || snapStr === cur) { toast(t("toastUndoEmpty")); return; }
+  const s = JSON.parse(snapStr);
+  state.activeRunId = s.activeRunId;
+  state.showUV = s.showUV; state.showTIC = s.showTIC; state.showBPC = s.showBPC; state.showBL = s.showBL;
+  state.showPeakShade = s.showPeakShade; state.showPeakName = s.showPeakName; state.showPeakRt = s.showPeakRt; state.showPeakPct = s.showPeakPct;
+  state.chromFontScale = s.chromFontScale; state.specFontScale = s.specFontScale;
+  state.chromWidth = s.chromWidth; state.chromHeight = s.chromHeight;
+  state.specWidth = s.specWidth; state.specHeight = s.specHeight;
+  state.baselineCorrect = s.baselineCorrect;
+  state.msDelayMin = s.msDelayMin;
+  state.smoothWindow = s.smoothWindow;
+  state.zoomX = s.zoomX; state.zoomY = s.zoomY || {};
+  state.specZoomX = s.specZoomX; state.specZoomY = s.specZoomY;
+  state.selectedRT = s.selectedRT;
+  state.bgRange = s.bgRange;
+  state.specRel = s.specRel;
+  state.peakRanges = s.peakRanges || [];
+  state.eicTargets = s.eicTargets || [];
+  state.chromLabelOffsets = s.chromLabelOffsets || {};
+  state.specLabelOffsets = s.specLabelOffsets || {};
+
+  // Sync DOM controls to restored state
+  const pair = document.getElementById("analyzeTopCharts");
+  if (pair) pair.style.gridTemplateColumns = s.gridCols || "";
+  document.getElementById("chkUV").checked = state.showUV;
+  document.getElementById("chkTIC").checked = state.showTIC;
+  document.getElementById("chkBPC").checked = state.showBPC;
+  document.getElementById("chkBL").checked = state.showBL;
+  document.getElementById("chkBaselineCorrect").checked = state.baselineCorrect;
+  document.getElementById("rngDelay").value = state.msDelayMin;
+  document.getElementById("lblDelay").textContent = (state.msDelayMin >= 0 ? "+" : "") + state.msDelayMin.toFixed(2) + " min";
+  document.getElementById("rngSmooth").value = state.smoothWindow;
+  document.getElementById("lblSmooth").textContent = state.smoothWindow === 0 ? "Off" : `${state.smoothWindow} pts`;
+  document.getElementById("btnChromFontReset").textContent = Math.round(state.chromFontScale * 100) + "%";
+  document.getElementById("btnSpecFontReset").textContent = Math.round(state.specFontScale * 100) + "%";
+  document.getElementById("btnSpecRel").className = state.specRel ? "btn btn-sm btn-dark" : "btn btn-sm";
+  document.getElementById("btnSpecAbs").className = !state.specRel ? "btn btn-sm btn-dark" : "btn btn-sm";
+
+  refreshAll();
+  toast(t("toastUndo"));
+}
+
+function runAutoIntegrate(showToast = true, recordUndo = true) {
+  if (recordUndo) pushUndo();
   const run = getActiveRun();
   state.peakRanges = run ? detectPeaksUV(run) : [];
   refreshAll();
@@ -2584,14 +2673,16 @@ function refreshAll() {
     bgBtn.classList.remove("hidden");
   } else bgBtn.classList.add("hidden");
 
-  if (state.activeTab === "analyze") { renderPeaks(); renderChromatogram(); renderSpectrum(); }
-  else if (state.activeTab === "compare") renderCompareTab();
+  if (state.activeTab === "analyze") {
+    renderPeaks(); renderChromatogram(); renderSpectrum();
+    if (state.isoResult) renderIsotopeCanvas();
+  } else if (state.activeTab === "compare") renderCompareTab();
   else if (state.activeTab === "method") renderMethodTab();
-  else if (state.activeTab === "compound" && state.isoResult) renderIsotopeCanvas();
 }
 
 // === ACTIONS ===
 window.selectRun = (id) => {
+  if (state.activeRunId && state.activeRunId !== id) pushUndo();
   state.activeRunId = id;
   state.zoomX = null; state.zoomY = {}; state.specZoomX = null; state.specZoomY = null;
   state.bgRange = null;
@@ -2612,10 +2703,11 @@ window.deleteRun = (id) => {
     else { state.activeRunId = null; state.peakRanges = []; refreshAll(); }
   } else refreshAll();
 };
-window.jumpToPeak = (s, e) => { state.selectedRT = { start: s, end: e }; state.specLabelOffsets = {}; renderSpectrum(); };
+window.jumpToPeak = (s, e) => { pushUndo(); state.selectedRT = { start: s, end: e }; state.specLabelOffsets = {}; renderSpectrum(); };
 window.addEIC = (mz, label, tol = 0.5) => {
   if (!mz || Number.isNaN(mz)) return;
   if (!state.eicTargets.some((et) => Math.abs(et.mz - mz) < 0.05)) {
+    pushUndo();
     state.eicTargets.push({
       id: "eic_" + Date.now() + Math.random(),
       mz: +Number(mz).toFixed(2),
@@ -2628,7 +2720,7 @@ window.addEIC = (mz, label, tol = 0.5) => {
   else refreshAll();
   toast(t("toastEicAdded")(Number(mz).toFixed(1)));
 };
-window.removeEIC = (id) => { state.eicTargets = state.eicTargets.filter((et) => et.id !== id); delete state.zoomY.EIC; refreshAll(); };
+window.removeEIC = (id) => { pushUndo(); state.eicTargets = state.eicTargets.filter((et) => et.id !== id); delete state.zoomY.EIC; refreshAll(); };
 window.updatePeakLabel = (id, val) => {
   const item = state.peakRanges.find((r) => r.id === id);
   if (item) item.label = val;
@@ -2637,6 +2729,7 @@ window.updatePeakLabel = (id, val) => {
   renderChromatogram();
 };
 window.deletePeakById = (id) => {
+  pushUndo();
   state.peakRanges = state.peakRanges.filter((r) => r.id !== id);
   refreshAll();
   toast(t("toastRemovedPeaks")(1));
@@ -2650,7 +2743,7 @@ window.deleteRp = (id) => { state.reactionPeaks = state.reactionPeaks.filter((x)
 function switchTab(tab) {
   state.activeTab = tab;
   document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-  ["analyze", "compound", "compare", "method"].forEach((x) => document.getElementById("tab-" + x).classList.toggle("hidden", x !== tab));
+  ["analyze", "compare", "method"].forEach((x) => document.getElementById("tab-" + x).classList.toggle("hidden", x !== tab));
   refreshAll();
 }
 
@@ -2761,6 +2854,7 @@ function initCanvasInteractions() {
     const hit = hitLabel(lastChromLabels, startPx, startPy);
     if (hit && lastChromGeom.run) {
       e.preventDefault();
+      pushUndo();
       const runId = lastChromGeom.run.run_id;
       const curOff = (state.chromLabelOffsets[runId] || {})[hit.id] || { dx: 0, dy: 0 };
       dragChromLbl = { runId, id: hit.id, startMx: startPx, startMy: startPy, origDx: curOff.dx, origDy: curOff.dy, lbl: hit };
@@ -2867,15 +2961,17 @@ function initCanvasInteractions() {
       const clickRt = lastChromGeom.pxToX(startPx);
       if (state.dragTool === "spectrum") {
         // Single click ONLY triggers MS spectrum when in 'spectrum' ("MS 구간 선택") mode!
+        pushUndo();
         state.selectedRT = { start: clickRt, end: null };
         state.specLabelOffsets = {};
         renderSpectrum();
       } else if (state.dragTool === "remove_peak") {
         // Click inside any integrated peak range to remove it
-        const before = state.peakRanges.length;
-        state.peakRanges = state.peakRanges.filter((r) => !(clickRt >= r.rt_start && clickRt <= r.rt_end));
-        const removed = before - state.peakRanges.length;
+        const remaining = state.peakRanges.filter((r) => !(clickRt >= r.rt_start && clickRt <= r.rt_end));
+        const removed = state.peakRanges.length - remaining.length;
         if (removed > 0) {
+          pushUndo();
+          state.peakRanges = remaining;
           refreshAll();
           toast(t("toastRemovedPeaks")(removed));
           return;
@@ -2891,6 +2987,7 @@ function initCanvasInteractions() {
       const b = Math.min(lastChromGeom.x1, Math.max(lastChromGeom.pxToX(startPx), lastChromGeom.pxToX(curPx)));
 
       if (state.dragTool === "zoom") {
+        pushUndo();
         if (b - a > 0.005) state.zoomX = [a, b];
         if (startPanel && dy >= 8) {
           const pyTop = Math.max(startPanel.top, Math.min(startPy, curPy));
@@ -2904,6 +3001,7 @@ function initCanvasInteractions() {
         renderChromatogram();
       } else if (b - a > 0.01) {
         if (state.dragTool === "spectrum") {
+          pushUndo();
           state.selectedRT = { start: a, end: b };
           state.specLabelOffsets = {};
           state.hoverChromX = null;
@@ -2912,11 +3010,13 @@ function initCanvasInteractions() {
           renderChromatogram();
           renderSpectrum();
         } else if (state.dragTool === "background") {
+          pushUndo();
           state.bgRange = { start: a, end: b };
           refreshAll();
           toast(t("toastBgSet")(a.toFixed(2), b.toFixed(2)));
         } else if (state.dragTool === "manual_peak") {
           // APPEND new manual peak range while keeping all existing auto/manual peaks!
+          pushUndo();
           state.peakRanges.push({
             id: "man_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
             label: `Peak ${state.peakRanges.length + 1}`,
@@ -2929,11 +3029,14 @@ function initCanvasInteractions() {
           toast(t("toastManualAdd")(a.toFixed(2), b.toFixed(2)));
         } else if (state.dragTool === "remove_peak") {
           // Remove all peaks whose range overlaps [a, b]
-          const before = state.peakRanges.length;
-          state.peakRanges = state.peakRanges.filter((r) => r.rt_end < a || r.rt_start > b);
-          const removed = before - state.peakRanges.length;
-          refreshAll();
-          if (removed > 0) toast(t("toastRemovedPeaks")(removed));
+          const remaining = state.peakRanges.filter((r) => r.rt_end < a || r.rt_start > b);
+          const removed = state.peakRanges.length - remaining.length;
+          if (removed > 0) {
+            pushUndo();
+            state.peakRanges = remaining;
+            refreshAll();
+            toast(t("toastRemovedPeaks")(removed));
+          } else renderChromatogram();
         }
       } else renderChromatogram();
     }
@@ -2945,10 +3048,11 @@ function initCanvasInteractions() {
     const hit = hitLabel(lastChromLabels, e.clientX - rect.left, e.clientY - rect.top);
     if (hit && lastChromGeom?.run) {
       const runMap = state.chromLabelOffsets[lastChromGeom.run.run_id];
-      if (runMap) delete runMap[hit.id];
+      if (runMap && runMap[hit.id]) { pushUndo(); delete runMap[hit.id]; }
       renderChromatogram();
       return;
     }
+    if (state.zoomX || Object.keys(state.zoomY).length) pushUndo();
     state.zoomX = null; state.zoomY = {}; renderChromatogram();
   });
   cCanvas.addEventListener("mouseleave", () => {
@@ -2975,6 +3079,7 @@ function initCanvasInteractions() {
     const hit = hitLabel(lastSpecLabels, sStartX, sStartY);
     if (hit) {
       e.preventDefault();
+      pushUndo();
       const curOff = state.specLabelOffsets[hit.key] || { dx: 0, dy: 0 };
       dragSpecLbl = { key: hit.key, startMx: sStartX, startMy: sStartY, origDx: curOff.dx, origDy: curOff.dy, lbl: hit };
       state.hoveredSpecLabelKey = hit.key;
@@ -3071,6 +3176,7 @@ function initCanvasInteractions() {
       state.hoverSpecX = null;
       renderSpectrum();
     } else {
+      pushUndo();
       const a = Math.max(lastSpecGeom.x0, Math.min(lastSpecGeom.pxToX(sStartX), lastSpecGeom.pxToX(sCurX)));
       const b = Math.min(lastSpecGeom.x1, Math.max(lastSpecGeom.pxToX(sStartX), lastSpecGeom.pxToX(sCurX)));
       if (b - a > 1.5) state.specZoomX = [a, b];
@@ -3089,10 +3195,11 @@ function initCanvasInteractions() {
     const rect = sCanvas.getBoundingClientRect();
     const hit = hitLabel(lastSpecLabels, e.clientX - rect.left, e.clientY - rect.top);
     if (hit) {
-      delete state.specLabelOffsets[hit.key];
+      if (state.specLabelOffsets[hit.key]) { pushUndo(); delete state.specLabelOffsets[hit.key]; }
       renderSpectrum();
       return;
     }
+    if (state.specZoomX || state.specZoomY) pushUndo();
     state.specZoomX = null; state.specZoomY = null; renderSpectrum();
   });
   sCanvas.addEventListener("mouseleave", () => {
@@ -3219,6 +3326,7 @@ function initChartResizers() {
 
     handle.addEventListener("dblclick", (e) => {
       e.preventDefault(); e.stopPropagation();
+      pushUndo();
       const pair = document.getElementById("analyzeTopCharts");
       if (target === "chrom") {
         state.chromWidth = null; state.chromHeight = null;
@@ -3235,6 +3343,7 @@ function initChartResizers() {
 
     handle.addEventListener("mousedown", (e) => {
       e.preventDefault(); e.stopPropagation();
+      pushUndo();
       const startX = e.clientX, startY = e.clientY;
       const startRect = wrap.getBoundingClientRect();
       const startW = startRect.width, startH = startRect.height;
@@ -3373,6 +3482,16 @@ async function boot() {
   document.getElementById("btnLangEn").onclick = () => applyLanguage("en");
   document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
+  // Global Ctrl+Z / Cmd+Z Undo shortcut (yields to native text undo inside inputs)
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.isContentEditable)) return;
+      e.preventDefault();
+      undoLastAction();
+    }
+  });
+
   // Dropdowns (Upload, Export, Integrate) - hover & flyout
   wireDropdown("btnUploadMenu", "uploadMenuList");
   wireDropdown("btnExportMenu", "exportMenuList");
@@ -3388,6 +3507,7 @@ async function boot() {
   document.getElementById("btnIntManual").onclick = () => setDragTool("manual_peak");
   document.getElementById("btnIntRemove").onclick = () => setDragTool("remove_peak");
   document.getElementById("btnIntClear").onclick = () => {
+    pushUndo();
     state.peakRanges = [];
     if (state.dragTool === "remove_peak" || state.dragTool === "manual_peak") setDragTool("zoom");
     refreshAll();
@@ -3410,12 +3530,18 @@ async function boot() {
 
   // Per-chart font scale controls (60% – 220%, step 10%)
   const setChromFontScale = (v) => {
-    state.chromFontScale = Math.max(0.6, Math.min(2.2, Math.round(v * 10) / 10));
+    const next = Math.max(0.6, Math.min(2.2, Math.round(v * 10) / 10));
+    if (next === state.chromFontScale) return;
+    pushUndo();
+    state.chromFontScale = next;
     document.getElementById("btnChromFontReset").textContent = Math.round(state.chromFontScale * 100) + "%";
     renderChromatogram();
   };
   const setSpecFontScale = (v) => {
-    state.specFontScale = Math.max(0.6, Math.min(2.2, Math.round(v * 10) / 10));
+    const next = Math.max(0.6, Math.min(2.2, Math.round(v * 10) / 10));
+    if (next === state.specFontScale) return;
+    pushUndo();
+    state.specFontScale = next;
     document.getElementById("btnSpecFontReset").textContent = Math.round(state.specFontScale * 100) + "%";
     renderSpectrum();
   };
@@ -3429,16 +3555,16 @@ async function boot() {
   initChartResizers();
 
   // Peak overlay toggles
-  document.getElementById("btnTogglePeakShade").onclick = () => { state.showPeakShade = !state.showPeakShade; syncPeakToggleBtns(); renderChromatogram(); };
-  document.getElementById("btnTogglePeakName").onclick = () => { state.showPeakName = !state.showPeakName; syncPeakToggleBtns(); renderChromatogram(); };
-  document.getElementById("btnTogglePeakRt").onclick = () => { state.showPeakRt = !state.showPeakRt; syncPeakToggleBtns(); renderChromatogram(); };
-  document.getElementById("btnTogglePeakPct").onclick = () => { state.showPeakPct = !state.showPeakPct; syncPeakToggleBtns(); renderChromatogram(); };
+  document.getElementById("btnTogglePeakShade").onclick = () => { pushUndo(); state.showPeakShade = !state.showPeakShade; syncPeakToggleBtns(); renderChromatogram(); };
+  document.getElementById("btnTogglePeakName").onclick = () => { pushUndo(); state.showPeakName = !state.showPeakName; syncPeakToggleBtns(); renderChromatogram(); };
+  document.getElementById("btnTogglePeakRt").onclick = () => { pushUndo(); state.showPeakRt = !state.showPeakRt; syncPeakToggleBtns(); renderChromatogram(); };
+  document.getElementById("btnTogglePeakPct").onclick = () => { pushUndo(); state.showPeakPct = !state.showPeakPct; syncPeakToggleBtns(); renderChromatogram(); };
 
-  document.getElementById("chkUV").onchange = (e) => { state.showUV = e.target.checked; renderChromatogram(); };
-  document.getElementById("chkTIC").onchange = (e) => { state.showTIC = e.target.checked; renderChromatogram(); };
-  document.getElementById("chkBPC").onchange = (e) => { state.showBPC = e.target.checked; renderChromatogram(); };
-  document.getElementById("chkBL").onchange = (e) => { state.showBL = e.target.checked; renderChromatogram(); };
-  document.getElementById("chkBaselineCorrect").onchange = (e) => { state.baselineCorrect = e.target.checked; refreshAll(); };
+  document.getElementById("chkUV").onchange = (e) => { pushUndo(); state.showUV = e.target.checked; renderChromatogram(); };
+  document.getElementById("chkTIC").onchange = (e) => { pushUndo(); state.showTIC = e.target.checked; renderChromatogram(); };
+  document.getElementById("chkBPC").onchange = (e) => { pushUndo(); state.showBPC = e.target.checked; renderChromatogram(); };
+  document.getElementById("chkBL").onchange = (e) => { pushUndo(); state.showBL = e.target.checked; renderChromatogram(); };
+  document.getElementById("chkBaselineCorrect").onchange = (e) => { pushUndo(); state.baselineCorrect = e.target.checked; refreshAll(); };
   document.getElementById("rngDelay").oninput = (e) => {
     state.msDelayMin = +e.target.value;
     document.getElementById("lblDelay").textContent = (state.msDelayMin >= 0 ? "+" : "") + state.msDelayMin.toFixed(2) + " min";
@@ -3457,6 +3583,7 @@ async function boot() {
   document.getElementById("btnAddEic").onclick = doAddEic;
   document.getElementById("inEicMz").onkeydown = (e) => { if (e.key === "Enter") doAddEic(); };
   document.getElementById("btnClearEics").onclick = () => {
+    pushUndo();
     state.eicTargets = [];
     delete state.zoomY.EIC;
     refreshAll();
@@ -3466,22 +3593,74 @@ async function boot() {
   document.querySelectorAll(".drag-btn").forEach((b) => {
     b.onclick = () => setDragTool(b.dataset.tool);
   });
-  document.getElementById("btnResetZoom").onclick = () => { state.zoomX = null; state.zoomY = {}; renderChromatogram(); };
-  document.getElementById("btnClearBg").onclick = () => { state.bgRange = null; refreshAll(); };
+  // Chromatogram Reset: restore initial zoom, size, font scale, dragged peak labels, display toggles, and BG
+  document.getElementById("btnResetZoom").onclick = () => {
+    pushUndo();
+    state.zoomX = null;
+    state.zoomY = {};
+    state.chromWidth = null;
+    state.chromHeight = null;
+    state.chromFontScale = 1.0;
+    state.showPeakShade = false;
+    state.showPeakName = false;
+    state.showPeakRt = true;
+    state.showPeakPct = false;
+    state.bgRange = null;
+    const run = getActiveRun();
+    if (run) delete state.chromLabelOffsets[run.run_id];
+    const pair = document.getElementById("analyzeTopCharts");
+    if (pair) pair.style.gridTemplateColumns = "";
+    document.getElementById("btnChromFontReset").textContent = "100%";
+    refreshAll();
+    toast(t("toastResetChrom"));
+  };
+  document.getElementById("btnClearBg").onclick = () => { pushUndo(); state.bgRange = null; refreshAll(); };
 
-  document.getElementById("btnSpecRel").onclick = () => { state.specRel = true; state.specZoomY = null; document.getElementById("btnSpecRel").className = "btn btn-sm btn-dark"; document.getElementById("btnSpecAbs").className = "btn btn-sm"; renderSpectrum(); };
-  document.getElementById("btnSpecAbs").onclick = () => { state.specRel = false; state.specZoomY = null; document.getElementById("btnSpecAbs").className = "btn btn-sm btn-dark"; document.getElementById("btnSpecRel").className = "btn btn-sm"; renderSpectrum(); };
-  document.getElementById("btnResetSpecZoom").onclick = () => { state.specZoomX = null; state.specZoomY = null; renderSpectrum(); };
+  document.getElementById("btnSpecRel").onclick = () => {
+    if (state.specRel && !state.specZoomY) return;
+    pushUndo();
+    state.specRel = true; state.specZoomY = null;
+    document.getElementById("btnSpecRel").className = "btn btn-sm btn-dark";
+    document.getElementById("btnSpecAbs").className = "btn btn-sm";
+    renderSpectrum();
+  };
+  document.getElementById("btnSpecAbs").onclick = () => {
+    if (!state.specRel && !state.specZoomY) return;
+    pushUndo();
+    state.specRel = false; state.specZoomY = null;
+    document.getElementById("btnSpecAbs").className = "btn btn-sm btn-dark";
+    document.getElementById("btnSpecRel").className = "btn btn-sm";
+    renderSpectrum();
+  };
+  // Mass Spectrum Reset: restore initial zoom, size, font scale, % mode, and dragged m/z labels
+  document.getElementById("btnResetSpecZoom").onclick = () => {
+    pushUndo();
+    state.specZoomX = null;
+    state.specZoomY = null;
+    state.specWidth = null;
+    state.specHeight = null;
+    state.specFontScale = 1.0;
+    state.specRel = true;
+    state.specLabelOffsets = {};
+    const pair = document.getElementById("analyzeTopCharts");
+    if (pair) pair.style.gridTemplateColumns = "";
+    document.getElementById("btnSpecFontReset").textContent = "100%";
+    document.getElementById("btnSpecRel").className = "btn btn-sm btn-dark";
+    document.getElementById("btnSpecAbs").className = "btn btn-sm";
+    renderSpectrum();
+    renderChromatogram();
+    toast(t("toastResetSpec"));
+  };
   document.getElementById("btnClickedMzEic").onclick = () => { if (state.clickedMz) window.addEIC(state.clickedMz, `m/z ${state.clickedMz.toFixed(1)}`); };
 
   document.getElementById("rngProm").oninput = (e) => {
     state.prominencePct = +e.target.value;
     document.getElementById("lblProm").textContent = state.prominencePct.toFixed(1) + "%";
-    runAutoIntegrate(false);
+    runAutoIntegrate(false, false);
   };
   document.getElementById("inRtMin").onchange = (e) => {
     state.rtMin = +e.target.value || 0;
-    runAutoIntegrate(false);
+    runAutoIntegrate(false, true);
   };
 
   document.getElementById("btnCompAnalyze").onclick = () => runCompoundAnalysis();
