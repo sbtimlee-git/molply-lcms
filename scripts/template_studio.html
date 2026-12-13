@@ -264,6 +264,8 @@
     padding: 36px 48px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
   }
   .hidden { display: none !important; }
+  body.edition-stable .exp-only,
+  body.edition-stable .dev-only { display: none !important; }
   .toast {
     position: fixed; bottom: 16px; right: 16px; z-index: 70; background: #0f172a; color: #fff;
     padding: 9px 14px; border-radius: 8px; font-size: 12px; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,0.2);
@@ -275,7 +277,7 @@
   }
 </style>
 </head>
-<body>
+<body class="__EDITION_CLASS__">
 
 <div id="dropOverlay" class="drop-overlay hidden">
   <div class="drop-box">
@@ -289,10 +291,11 @@
     <div class="brand">
       <div class="brand-icon">LC</div>
       <div class="brand-title">MolPly-LCMS</div>
+      <span class="badge badge-amber dev-only" id="devBadge" style="font-size:10px;padding:1px 6px;">DEV</span>
     </div>
     <nav class="tabs" id="navTabs">
       <button class="tab-btn active" data-tab="analyze" data-i18n="tabAnalyze"></button>
-      <button class="tab-btn" data-tab="compare" data-i18n="tabCompare"></button>
+      <button class="tab-btn exp-only" data-tab="compare" data-i18n="tabCompare"></button>
       <button class="tab-btn" data-tab="method" data-i18n="tabMethod"></button>
     </nav>
   </div>
@@ -557,7 +560,7 @@
       </div>
 
       <!-- Target · Adduct · Isotope (below Peak Integration) -->
-      <div class="card" id="targetCompCard">
+      <div class="card exp-only" id="targetCompCard">
         <div class="card-head">
           <div class="card-title" data-i18n="titleCompCard"></div>
           <div style="display:flex;gap:5px;align-items:center;font-size:11px;flex-wrap:wrap;" id="compPresetsBar"></div>
@@ -588,7 +591,7 @@
         <div id="compErr" class="hidden" style="margin:0 12px 12px;padding:8px 10px;border-radius:6px;background:#fff1f2;border:1px solid #fecdd3;color:#be123c;font-size:12px;"></div>
       </div>
 
-      <div class="split-2 hidden" id="compResults">
+      <div class="split-2 hidden exp-only" id="compResults">
         <div class="card">
           <div class="card-head">
             <div>
@@ -636,7 +639,7 @@
     </section>
 
     <!-- TAB 3: COMPARE & REACTION -->
-    <section id="tab-compare" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+    <section id="tab-compare" class="hidden exp-only" style="display:flex;flex-direction:column;gap:14px;">
       <div class="card">
         <div class="card-body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -724,6 +727,7 @@
 
 <script>
 // === BUILD-INJECTED DATA & PRESETS ===
+const EDITION = "__EDITION__";
 const PRELOADED_DATA_B64 = "__PRELOADED_DATA_B64__";
 const BUILD_PRESETS = __BUILD_PRESETS__;
 const DEFAULT_REACTION_PEAKS = __DEFAULT_REACTION_PEAKS__;
@@ -761,6 +765,7 @@ const I18N = {
     btnClearEics: "전체 제거",
     phEicMz: "m/z (예: 198.98)",
     eicEmptyHint: "스펙트럼 이온이나 Adduct를 클릭하면 EIC가 추가됩니다.",
+    eicEmptyHintStable: "스펙트럼 이온을 클릭하면 EIC가 추가됩니다.",
     privacyNote: "🔒 100% 브라우저 로컬 처리 — 업로드한 LC-MS 데이터는 어떤 서버로도 전송되지 않습니다.",
     lblDragTool: "동작 모드:",
     toolZoom: "줌",
@@ -905,6 +910,7 @@ const I18N = {
     btnClearEics: "Clear All",
     phEicMz: "m/z (e.g. 198.98)",
     eicEmptyHint: "Click any spectrum ion or target adduct to add an EIC trace.",
+    eicEmptyHintStable: "Click any spectrum ion to add an EIC trace.",
     privacyNote: "🔒 100% Local in Browser — Your LC-MS data never leaves your computer.",
     lblDragTool: "Tool:",
     toolZoom: "Zoom",
@@ -1132,6 +1138,7 @@ function applyLanguage(lang) {
   });
 
   document.getElementById("inEicMz").placeholder = t("phEicMz");
+  document.getElementById("eicEmptyHint").textContent = EDITION === "stable" ? t("eicEmptyHintStable") : t("eicEmptyHint");
   document.getElementById("inCompQuery").placeholder = t("phCompQuery");
   document.getElementById("inIsoRt").placeholder = t("phIsoRt");
   document.getElementById("inRpLabel").placeholder = t("phRpLabel");
@@ -2741,6 +2748,7 @@ window.toggleCompareRun = (id) => {
 window.deleteRp = (id) => { state.reactionPeaks = state.reactionPeaks.filter((x) => x.id !== id); renderCompareTab(); };
 
 function switchTab(tab) {
+  if (EDITION === "stable" && tab === "compare") return;
   state.activeTab = tab;
   document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   ["analyze", "compare", "method"].forEach((x) => document.getElementById("tab-" + x).classList.toggle("hidden", x !== tab));

@@ -1,7 +1,9 @@
 """Build standalone bilingual (KR/EN) MolPly-LCMS HTML apps:
-1. Public GitHub Pages web app (docs/index.html) with a clean synthetic Suzuki coupling demo dataset
-   (zero private lab data exposed).
-2. Optional private local artifact preloaded with local .D samples.
+1. Public GitHub Pages Production (Stable) app (docs/index.html + index.html)
+   — verified core UV/MS analysis without unverified experimental modules.
+2. Public GitHub Pages Dev Preview app (docs/dev/index.html + dev/index.html)
+   — includes experimental Target/Adduct/Isotope & Reaction Compare modules.
+3. Optional private local artifact preloaded with local .D samples.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_PATH = PROJECT_ROOT / "scripts" / "template_studio.html"
 PUBLIC_OUT = PROJECT_ROOT / "docs" / "index.html"
+DEV_OUT = PROJECT_ROOT / "docs" / "dev" / "index.html"
 
 
 def _gaussian(x: np.ndarray, mu: float, sigma: float, amp: float) -> np.ndarray:
@@ -250,7 +253,10 @@ def render_html(
     presets: List[Dict[str, Any]],
     reaction_peaks: List[Dict[str, Any]],
     out_path: Path,
+    edition: str = "stable",
 ) -> None:
+    if edition not in ("stable", "dev"):
+        raise ValueError(f"Unsupported edition: {edition}")
     raw_json = json.dumps(runs, separators=(",", ":")).encode("utf-8")
     b64 = base64.b64encode(gzip.compress(raw_json, compresslevel=9)).decode("ascii")
     tpl = TEMPLATE_PATH.read_text(encoding="utf-8")
@@ -258,7 +264,12 @@ def render_html(
         tpl.replace("__PRELOADED_DATA_B64__", b64, 1)
         .replace("__BUILD_PRESETS__", json.dumps(presets, ensure_ascii=False), 1)
         .replace("__DEFAULT_REACTION_PEAKS__", json.dumps(reaction_peaks, ensure_ascii=False), 1)
+        .replace("__EDITION__", edition, 1)
+        .replace("__EDITION_CLASS__", f"edition-{edition}", 1)
     )
+    if edition == "dev":
+        html = html.replace("<title>MolPly-LCMS</title>", "<title>MolPly-LCMS (Dev)</title>", 1)
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html, encoding="utf-8")
 
@@ -271,7 +282,7 @@ def render_html(
     chk.unlink(missing_ok=True)
     if res.returncode != 0:
         raise RuntimeError(f"JS syntax check failed for {out_path}: {res.stderr}")
-    print(f"Built {out_path} ({len(html):,} bytes, JS syntax OK)")
+    print(f"Built {out_path} [{edition}] ({len(html):,} bytes, JS syntax OK)")
 
 
 def main() -> None:
@@ -280,6 +291,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build standalone bilingual MolPly-LCMS HTML.")
     parser.add_argument("--data-dir", type=Path, default=None, help="Optional directory containing Agilent .D folders")
     parser.add_argument("--out", type=Path, default=PUBLIC_OUT, help="Output HTML file path")
+    parser.add_argument(
+        "--edition",
+        choices=["stable", "dev", "both"],
+        default="both",
+        help="Edition to build: stable (Production), dev (Dev Preview), or both (default for public build)",
+    )
     args = parser.parse_args()
 
     if args.data_dir and args.data_dir.exists():
@@ -293,10 +310,11 @@ def main() -> None:
             {"id": "rp1", "label": "Peak A", "rt_start": 5.0, "rt_end": 5.5},
             {"id": "rp2", "label": "Peak B", "rt_start": 7.5, "rt_end": 8.0},
         ]
-        render_html(runs, presets, rp, args.out)
+        local_edition = "dev" if args.edition == "both" else args.edition
+        render_html(runs, presets, rp, args.out, edition=local_edition)
         return
 
-    # Default: Public GitHub Pages build with clean synthetic Suzuki coupling demo
+    # Default: Public GitHub Pages builds with clean synthetic Suzuki coupling demo
     demo_runs = build_synthetic_demo_runs()
     demo_presets = [
         {"name": "4-Bromoacetophenone (SM)", "query": "C8H7BrO", "btnKo": "반응물 C8H7BrO (Br)", "btnEn": "SM: C8H7BrO (Br)", "mz": 198.98},
@@ -309,11 +327,24 @@ def main() -> None:
         {"id": "rp2", "label": "Product", "rt_start": 7.60, "rt_end": 8.10},
         {"id": "rp3", "label": "Byproduct", "rt_start": 9.35, "rt_end": 9.85},
     ]
-    render_html(demo_runs, demo_presets, demo_rp, args.out)
-    if args.out == PUBLIC_OUT:
+
+    if args.out != PUBLIC_OUT:
+        single_edition = "stable" if args.edition == "both" else args.edition
+        render_html(demo_runs, demo_presets, demo_rp, args.out, edition=single_edition)
+        return
+
+    if args.edition in ("stable", "both"):
+        render_html(demo_runs, demo_presets, demo_rp, PUBLIC_OUT, edition="stable")
         root_index = PROJECT_ROOT / "index.html"
         root_index.write_text(PUBLIC_OUT.read_text(encoding="utf-8"), encoding="utf-8")
-        print(f"Synced {root_index}")
+        print(f"Synced {root_index} [stable]")
+
+    if args.edition in ("dev", "both"):
+        render_html(demo_runs, demo_presets, demo_rp, DEV_OUT, edition="dev")
+        root_dev_index = PROJECT_ROOT / "dev" / "index.html"
+        root_dev_index.parent.mkdir(parents=True, exist_ok=True)
+        root_dev_index.write_text(DEV_OUT.read_text(encoding="utf-8"), encoding="utf-8")
+        print(f"Synced {root_dev_index} [dev]")
 
 
 if __name__ == "__main__":
