@@ -1,4 +1,4 @@
-"""Build standalone bilingual (KR/EN) LCMS Studio HTML apps:
+"""Build standalone bilingual (KR/EN) MolPly-LCMS HTML apps:
 1. Public GitHub Pages web app (docs/index.html) with a clean synthetic Suzuki coupling demo dataset
    (zero private lab data exposed).
 2. Optional private local artifact preloaded with local .D samples.
@@ -277,7 +277,7 @@ def render_html(
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Build standalone bilingual LCMS Studio HTML.")
+    parser = argparse.ArgumentParser(description="Build standalone bilingual MolPly-LCMS HTML.")
     parser.add_argument("--data-dir", type=Path, default=None, help="Optional directory containing Agilent .D folders")
     parser.add_argument("--out", type=Path, default=PUBLIC_OUT, help="Output HTML file path")
     args = parser.parse_args()

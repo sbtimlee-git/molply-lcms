@@ -1,4 +1,4 @@
-"""FastAPI application for LCMS Studio (Agilent .D Analyzer)."""
+"""FastAPI application for MolPly-LCMS (Agilent .D Analyzer)."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def _find_sample_zip() -> Optional[Path]:
     zips = sorted(SAMPLE_DIR.glob("*.zip"))
     return zips[0] if zips else None
 
-app = FastAPI(title="LCMS Studio API", version="1.0.0")
+app = FastAPI(title="MolPly-LCMS API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

@@ -1,4 +1,4 @@
-"""Core data models for the LCMS Analyzer backend."""
+"""Core data models for the MolPly-LCMS backend."""
 
 from __future__ import annotations
 

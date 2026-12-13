@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M4 22h5l3-12 4 14 4-8 3 6h5' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-<title>LCMS Studio</title>
+<title>MolPly-LCMS</title>
 <style>
   :root {
     --bg: #f8fafc;
@@ -288,7 +288,7 @@
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
     <div class="brand">
       <div class="brand-icon">LC</div>
-      <div class="brand-title">LCMS Studio</div>
+      <div class="brand-title">MolPly-LCMS</div>
     </div>
     <nav class="tabs" id="navTabs">
       <button class="tab-btn active" data-tab="analyze" data-i18n="tabAnalyze"></button>
@@ -3256,9 +3256,9 @@ function exportReportHTML() {
   const imgUrl = canvasToPngDataUrl(document.getElementById("chromCanvas"));
   const specUrl = canvasToPngDataUrl(document.getElementById("specCanvas"));
   const m = run.metadata;
-  const html = `<!DOCTYPE html><html lang="${state.lang}"><head><meta charset="utf-8"><title>LC-MS Report — ${m.sample_name}</title>
+  const html = `<!DOCTYPE html><html lang="${state.lang}"><head><meta charset="utf-8"><title>MolPly-LCMS Report — ${m.sample_name}</title>
   <style>body{font-family:-apple-system,sans-serif;max-width:920px;margin:24px auto;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px 10px;text-align:left}th{background:#f1f5f9}img{max-width:100%;border:1px solid #e2e8f0;border-radius:8px;margin:8px 0}</style></head>
-  <body><h1>LC-MS Analytical Report: ${m.sample_name}</h1>
+  <body><h1>MolPly-LCMS Analytical Report: ${m.sample_name}</h1>
   <p style="color:#64748b">Instrument: ${m.instrument} | Method: ${m.method_name} | Acquired: ${m.acquired_at} | Solvents: ${m.solvent_a} / ${m.solvent_b} (${m.flow_ml_min} mL/min)</p>
   <h2>Chromatogram</h2><img src="${imgUrl}" />
   <h2>Mass Spectrum</h2><img src="${specUrl}" />

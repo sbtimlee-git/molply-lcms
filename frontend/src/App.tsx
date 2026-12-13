@@ -352,7 +352,7 @@ export default function App() {
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-teal-600 flex items-center justify-center text-white shadow-xs">
               <Activity className="w-4.5 h-4.5" />
             </div>
-            <span className="text-sm font-bold tracking-tight text-slate-900">LCMS Studio</span>
+            <span className="text-sm font-bold tracking-tight text-slate-900">MolPly-LCMS</span>
           </div>
 
           {/* Navigation Tabs */}

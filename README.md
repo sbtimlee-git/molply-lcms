@@ -1,8 +1,8 @@
-# LCMS Studio — Agilent `.D` Web Analytical Workbench
+# MolPly-LCMS — Agilent `.D` Web Analytical Workbench
 
 **[Live Web App (GitHub Pages)](https://sbtimlee-git.github.io/lcms-studio/)** · Supports **KR / EN** language toggle · **100% Client-Side Browser Processing** (your LC-MS data never leaves your computer)
 
-LCMS Studio is an interactive web workbench for visualizing and analyzing **Agilent ChemStation `.D`** LC-MS data (`VWD1A.ch` / `DAD*.ch` + `MSD1.MS` + `acq.txt` / `SAMPLE.XML`) directly in the browser — plus an optional full-stack Python (FastAPI + RDKit + SciPy) + React/Plotly server edition.
+MolPly-LCMS is an interactive web workbench for visualizing and analyzing **Agilent ChemStation `.D`** LC-MS data (`VWD1A.ch` / `DAD*.ch` + `MSD1.MS` + `acq.txt` / `SAMPLE.XML`) directly in the browser — plus an optional full-stack Python (FastAPI + RDKit + SciPy) + React/Plotly server edition.
 
 ---
 

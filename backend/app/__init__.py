@@ -1,1 +1,1 @@
-"""LCMS Analyzer backend package."""
+"""MolPly-LCMS backend package."""

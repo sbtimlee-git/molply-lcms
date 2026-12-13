@@ -99,7 +99,7 @@ def generate_html_report(
 <html lang="ko">
 <head>
 <meta charset="utf-8"/>
-<title>LC-MS Report — {html.escape(m.sample_name)}</title>
+<title>MolPly-LCMS Report — {html.escape(m.sample_name)}</title>
 <style>
   body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 28px auto; max-width: 920px; line-height: 1.5; }}
   h1 {{ font-size: 22px; margin-bottom: 4px; }}
@@ -113,7 +113,7 @@ def generate_html_report(
 </style>
 </head>
 <body>
-  <h1>LC-MS Analytical Report: {html.escape(m.sample_name)}</h1>
+  <h1>MolPly-LCMS Analytical Report: {html.escape(m.sample_name)}</h1>
   <div style="color:#64748b;font-size:13px;margin-bottom:16px;">Folder: {html.escape(m.folder_name)} | Acquired: {html.escape(m.acquired_at)}</div>
 
   <div class="meta-grid">
