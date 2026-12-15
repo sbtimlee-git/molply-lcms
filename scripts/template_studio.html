@@ -761,25 +761,57 @@
       <div id="cmpSamplePills" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
 
       <div class="card">
-        <div class="card-head exp-only" style="gap:8px;padding:7px 12px;">
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-            <button class="btn btn-sm btn-dark" id="btnCmpToolZoom" type="button" data-i18n="toolZoom"></button>
-            <button class="btn btn-sm" id="btnCmpToolRegion" type="button" data-i18n="btnCmpSelectRegion"></button>
-            <select id="selCmpRegionRole" style="font-size:11.5px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
-              <option value="SM">SM (Starting material)</option>
-              <option value="Reactant">Reactant</option>
-              <option value="Product" selected>Product</option>
-              <option value="Byproduct">Byproduct</option>
-              <option value="Etc.">Etc.</option>
-            </select>
-            <span style="width:1px;height:16px;background:#e2e8f0;margin:0 2px;"></span>
-            <button class="btn btn-sm btn-toggle-on" id="btnCmpToggleRegions" type="button" data-i18n="btnCmpShowRegions"></button>
-            <button class="btn btn-sm" id="btnCmpImportPeaks" type="button" data-i18n="btnCmpImportPeaks"></button>
-            <button class="btn btn-sm" id="btnCmpResetZoom" type="button" data-i18n="btnResetZoom"></button>
+        <div class="card-head" style="gap:8px;padding:7px 12px;flex-direction:column;align-items:stretch;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <div class="dropdown">
+                <button class="btn btn-sm btn-dark" id="btnCmpToolZoom" type="button">
+                  <span data-i18n="toolZoom"></span>
+                  <span style="font-size:9px;opacity:0.85;">▾</span>
+                </button>
+                <div class="dropdown-menu dropdown-left hidden" id="menuCmpZoom" style="min-width:142px;">
+                  <button class="dropdown-item" id="btnCmpZoomOut" type="button">
+                    <span data-i18n="menuZoomOutFull"></span>
+                  </button>
+                </div>
+              </div>
+              <button class="btn btn-sm" id="btnCmpResetZoom" type="button" data-i18n="btnResetZoom"></button>
+              <span class="exp-only" style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <span style="width:1px;height:16px;background:#e2e8f0;margin:0 2px;"></span>
+                <button class="btn btn-sm" id="btnCmpToolRegion" type="button" data-i18n="btnCmpSelectRegion"></button>
+                <select id="selCmpRegionRole" style="font-size:11.5px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
+                  <option value="SM">SM (Starting material)</option>
+                  <option value="Reactant">Reactant</option>
+                  <option value="Product" selected>Product</option>
+                  <option value="Byproduct">Byproduct</option>
+                  <option value="Etc.">Etc.</option>
+                </select>
+                <button class="btn btn-sm btn-toggle-on" id="btnCmpToggleRegions" type="button" data-i18n="btnCmpShowRegions"></button>
+                <button class="btn btn-sm" id="btnCmpImportPeaks" type="button" data-i18n="btnCmpImportPeaks"></button>
+              </span>
+            </div>
+            <span id="cmpModeHint" style="font-size:11px;color:var(--muted);"></span>
           </div>
-          <span id="cmpModeHint" style="font-size:11px;color:var(--muted);"></span>
+          <div id="cmpOffsetBar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid #f1f5f9;font-size:11.5px;">
+            <strong style="color:#475569;" data-i18n="lblCmpSpacing"></strong>
+            <div style="display:inline-flex;gap:3px;">
+              <button class="btn btn-sm btn-primary" id="btnCmpOffY" type="button" data-i18n="btnCmpOffY"></button>
+              <button class="btn btn-sm" id="btnCmpOffDiag" type="button" data-i18n="btnCmpOffDiag"></button>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:5px;color:#475569;">
+              <span data-i18n="lblCmpGapY"></span>
+              <input type="range" id="rngCmpOffY" min="0" max="100" step="5" value="0" style="width:96px;" />
+              <span id="lblCmpOffYVal" class="mono" style="min-width:34px;font-weight:600;color:#0f172a;">0%</span>
+            </label>
+            <label id="cmpOffXWrap" class="hidden" style="display:inline-flex;align-items:center;gap:5px;color:#475569;">
+              <span data-i18n="lblCmpShiftX"></span>
+              <input type="range" id="rngCmpOffX" min="-15" max="15" step="1" value="4" style="width:96px;" />
+              <span id="lblCmpOffXVal" class="mono" style="min-width:36px;font-weight:600;color:#0f172a;">+4%</span>
+            </label>
+            <button class="btn btn-sm hidden" id="btnCmpOffReset" type="button" style="padding:2px 7px;font-size:10.5px;" data-i18n="btnCmpOffReset"></button>
+          </div>
         </div>
-        <div class="canvas-wrap" style="height:340px;">
+        <div class="canvas-wrap" id="cmpWrap" style="height:340px;">
           <canvas id="cmpCanvas"></canvas>
           <div class="tooltip" id="cmpTip"></div>
         </div>
@@ -993,7 +1025,14 @@ const I18N = {
     btnCmpSelectRegion: "+ 구간 드래그 선택",
     btnCmpShowRegions: "구간 표시",
     btnCmpImportPeaks: "피크에서 가져오기",
-    cmpHintZoom: "드래그: X축 확대 · 우클릭/더블클릭: 줌 아웃 · 구간 경계선 드래그로 RT 조정",
+    lblCmpSpacing: "스펙트럼 간격:",
+    btnCmpOffY: "Y축",
+    btnCmpOffDiag: "사선",
+    lblCmpGapY: "Y 간격",
+    lblCmpShiftX: "X 기울기",
+    btnCmpOffReset: "겹치기 (0%)",
+    cmpHintZoom: "드래그: XY 확대 · 우클릭/더블클릭: 줌 아웃 · 구간 경계선 드래그로 RT 조정",
+    cmpHintZoomStable: "드래그: XY 확대 · 우클릭/더블클릭: 줌 아웃",
     cmpHintRegion: "차트에서 피크 구간을 좌우로 드래그하면 선택한 분류(SM/Product 등)로 바로 추가됩니다.",
     rpEmptyGuide: "지정된 구간이 없습니다. 위 차트에서 '+ 구간 드래그 선택'으로 피크를 드래그하거나 '피크에서 가져오기' 또는 오른쪽 수동 입력으로 SM·Product·Byproduct 구간을 설정하세요.",
     rpNoneVisible: "표시 중인 구간이 없습니다. 위 구간 칩의 체크박스를 켜거나 새 구간을 추가하세요.",
@@ -1192,7 +1231,14 @@ const I18N = {
     btnCmpSelectRegion: "+ Select Region",
     btnCmpShowRegions: "Show Regions",
     btnCmpImportPeaks: "Import Peaks",
-    cmpHintZoom: "Drag: X zoom · Right-click/dbl-click: zoom out · Drag region edges to adjust RT",
+    lblCmpSpacing: "Trace Spacing:",
+    btnCmpOffY: "Y Axis",
+    btnCmpOffDiag: "Diagonal",
+    lblCmpGapY: "Y Gap",
+    lblCmpShiftX: "X Shift",
+    btnCmpOffReset: "Flat (0%)",
+    cmpHintZoom: "Drag: XY zoom · Right-click/dbl-click: zoom out · Drag region edges to adjust RT",
+    cmpHintZoomStable: "Drag: XY zoom · Right-click/dbl-click: zoom out",
     cmpHintRegion: "Drag horizontally over a peak on the chart to create a labeled SM/Product/Byproduct region.",
     rpEmptyGuide: "No regions defined yet. Use '+ Select Region' to drag over peaks above, click 'Import Peaks', or add RT windows manually.",
     rpNoneVisible: "No visible regions. Check a region chip above or add a new region.",
@@ -1351,6 +1397,10 @@ const state = {
   cmpTol: 0.5,
   cmpTool: "zoom",       // "zoom" | "select_region"
   cmpZoomX: null,        // [rt0, rt1] or null
+  cmpZoomY: null,        // [y0, y1] or null
+  cmpOffsetType: "y",    // "y" | "diag"
+  cmpOffsetY: 0,         // 0..100 (% of trace base height)
+  cmpOffsetX: 4,         // -15..15 (% of RT span per trace in diag mode)
   cmpShowRegions: true,
   cmpNewRole: "Product",
   reactionPeaksByFolder: {
@@ -3273,7 +3323,31 @@ function syncCmpToolbar() {
   if (bReg) bReg.className = "btn btn-sm" + (state.cmpTool === "select_region" ? " btn-teal" : "");
   if (bShow) bShow.classList.toggle("btn-toggle-on", state.cmpShowRegions);
   if (selRole) selRole.value = state.cmpNewRole;
-  if (hint) hint.textContent = state.cmpTool === "select_region" ? t("cmpHintRegion") : t("cmpHintZoom");
+  if (hint) {
+    if (EDITION === "stable") hint.textContent = t("cmpHintZoomStable");
+    else hint.textContent = state.cmpTool === "select_region" ? t("cmpHintRegion") : t("cmpHintZoom");
+  }
+  const offBar = document.getElementById("cmpOffsetBar");
+  if (offBar) offBar.classList.toggle("hidden", state.cmpMode !== "overlay");
+  const bOffY = document.getElementById("btnCmpOffY");
+  const bOffDiag = document.getElementById("btnCmpOffDiag");
+  if (bOffY) bOffY.className = "btn btn-sm" + (state.cmpOffsetType === "y" ? " btn-primary" : "");
+  if (bOffDiag) bOffDiag.className = "btn btn-sm" + (state.cmpOffsetType === "diag" ? " btn-primary" : "");
+  const xWrap = document.getElementById("cmpOffXWrap");
+  if (xWrap) xWrap.classList.toggle("hidden", state.cmpOffsetType !== "diag");
+  const rngY = document.getElementById("rngCmpOffY");
+  const lblY = document.getElementById("lblCmpOffYVal");
+  if (rngY) rngY.value = String(state.cmpOffsetY);
+  if (lblY) lblY.textContent = `${state.cmpOffsetY}%`;
+  const rngX = document.getElementById("rngCmpOffX");
+  const lblX = document.getElementById("lblCmpOffXVal");
+  if (rngX) rngX.value = String(state.cmpOffsetX);
+  if (lblX) lblX.textContent = `${state.cmpOffsetX > 0 ? "+" : ""}${state.cmpOffsetX}%`;
+  const btnOffRst = document.getElementById("btnCmpOffReset");
+  if (btnOffRst) {
+    const hasOff = state.cmpOffsetY > 0 || (state.cmpOffsetType === "diag" && state.cmpOffsetX !== 0);
+    btnOffRst.classList.toggle("hidden", !hasOff);
+  }
 }
 
 function renderCompareTab(cmpDragBox = null) {
@@ -3323,6 +3397,13 @@ function renderCompareTab(cmpDragBox = null) {
   }
 
   const activeRuns = folderRuns.filter((r) => state.compareIds.includes(r.run_id));
+  const wrap = document.getElementById("cmpWrap");
+  if (wrap) {
+    const targetH = (state.cmpMode === "stacked" && activeRuns.length > 1)
+      ? Math.max(340, Math.min(760, activeRuns.length * 118 + 56))
+      : 340;
+    wrap.style.height = targetH + "px";
+  }
   const canvas = document.getElementById("cmpCanvas");
   const { ctx, w, h } = setupCanvas(canvas);
   const tbl = document.getElementById("reactionTable");
@@ -3347,104 +3428,308 @@ function renderCompareTab(cmpDragBox = null) {
     return { run, rt, y, color: PALETTE[idx % PALETTE.length] };
   });
 
-  const padL = 56, padR = 16, padT = 26, padB = 34, plotW = w - padL - padR, plotH = h - padT - padB;
+  const padL = 56, padR = 16, padB = 34;
   const fullX1 = Math.max(...traces.map((tr) => tr.rt[tr.rt.length - 1] || 13), 1);
-  const x0 = state.cmpZoomX ? Math.max(0, state.cmpZoomX[0]) : 0;
-  const x1 = state.cmpZoomX ? Math.min(fullX1, state.cmpZoomX[1]) : fullX1;
+  const rtStart = state.cmpZoomX ? Math.max(0, state.cmpZoomX[0]) : 0;
+  const rtEnd = state.cmpZoomX ? Math.min(fullX1, state.cmpZoomX[1]) : fullX1;
+  const rtSpan = Math.max(1e-6, rtEnd - rtStart);
   const rawMax = Math.max(...traces.flatMap((tr) => tr.y.length ? [Math.max(...tr.y)] : [1]), 1);
-  const stepOff = state.cmpMode === "stacked" ? (state.cmpNorm ? 115 : rawMax * 1.15) : 0;
-  const yMax = state.cmpMode === "stacked" ? stepOff * traces.length : rawMax * 1.12;
-  const xToPx = (x) => padL + (x - x0) / Math.max(1e-6, x1 - x0) * plotW;
-  const pxToX = (px) => x0 + (px - padL) / Math.max(1, plotW) * (x1 - x0);
-
+  const baseMax = state.cmpNorm ? 100 : rawMax;
   const regionHandles = [];
-  if (EDITION !== "stable" && state.cmpShowRegions && visibleRegions.length) {
-    ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, plotW, plotH); ctx.clip();
-    visibleRegions.forEach((rp, idx) => {
-      const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
-      const st = getRegionStyle(rp.role);
-      ctx.fillStyle = st.fill;
-      ctx.fillRect(a, padT, b - a, plotH);
-      ctx.strokeStyle = st.edge;
-      ctx.lineWidth = 1.1;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.moveTo(a, padT); ctx.lineTo(a, padT + plotH);
-      ctx.moveTo(b, padT); ctx.lineTo(b, padT + plotH);
+  const lanes = [];
+
+  if (state.cmpMode === "stacked") {
+    const padT = 14;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const x0 = rtStart, x1 = rtEnd;
+    const xToPx = (x) => padL + (x - x0) / Math.max(1e-6, x1 - x0) * plotW;
+    const pxToX = (px) => x0 + (px - padL) / Math.max(1, plotW) * (x1 - x0);
+    const gap = traces.length > 1 ? 10 : 0;
+    const laneH = (plotH - gap * (traces.length - 1)) / Math.max(1, traces.length);
+    const xTicks = niceTicks(x0, x1, 8);
+
+    const [yMin, yMax] = state.cmpZoomY
+      ? [state.cmpZoomY[0], state.cmpZoomY[1]]
+      : (state.cmpNorm ? [0, 108] : [0, rawMax * 1.12]);
+    const yTicks = (!state.cmpZoomY && state.cmpNorm)
+      ? [0, 50, 100]
+      : niceTicks(yMin, yMax, laneH < 95 ? 3 : 4).filter((v) => v <= yMax + 1e-6);
+
+    traces.forEach((tr, idx) => {
+      const top = padT + idx * (laneH + gap);
+      const bot = top + laneH;
+      const yToPx = (v) => bot - (v - yMin) / Math.max(1e-9, yMax - yMin) * laneH;
+      const pxToY = (py) => yMin + (bot - py) / Math.max(1, laneH) * (yMax - yMin);
+      lanes.push({ idx, top, bot, yMin, yMax, yToPx, pxToY });
+
+      // Region bands inside each lane
+      if (EDITION !== "stable" && state.cmpShowRegions && visibleRegions.length) {
+        ctx.save(); ctx.beginPath(); ctx.rect(padL, top, plotW, laneH); ctx.clip();
+        visibleRegions.forEach((rp, rIdx) => {
+          const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
+          const st = getRegionStyle(rp.role);
+          ctx.fillStyle = st.fill;
+          ctx.fillRect(a, top, b - a, laneH);
+          ctx.strokeStyle = st.edge;
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(a, top); ctx.lineTo(a, bot);
+          ctx.moveTo(b, top); ctx.lineTo(b, bot);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (idx === 0) {
+            const midX = (a + b) / 2;
+            const lblY = top + (rIdx % 2 === 0 ? 13 : 27);
+            ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+            const tw = ctx.measureText(rp.label).width;
+            const pillW = tw + 10, pillH = 15;
+            ctx.fillStyle = st.badgeBg;
+            ctx.strokeStyle = st.badgeBd;
+            ctx.lineWidth = 1;
+            ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+            ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+            ctx.fillStyle = st.badgeFg;
+            ctx.textAlign = "center";
+            ctx.fillText(rp.label, midX, lblY + 1);
+            regionHandles.push({ id: rp.id, a, b });
+          }
+        });
+        ctx.restore();
+      }
+
+      // Grid & independent repeating Y ticks (0 - 100 per lane!)
+      ctx.strokeStyle = "#f1f5f9"; ctx.lineWidth = 1;
+      for (const yt of yTicks) {
+        const py = yToPx(yt);
+        if (py < top - 1 || py > bot + 1) continue;
+        ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
+        ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+        const lbl = (!state.cmpZoomY && state.cmpNorm) ? String(Math.round(yt)) : fmtNum(yt);
+        ctx.fillText(lbl, padL - 6, py + 3);
+      }
+      for (const xt of xTicks) {
+        const px = xToPx(xt);
+        ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, bot); ctx.stroke();
+      }
+
+      // Chromatogram trace clipped to lane
+      ctx.save(); ctx.beginPath(); ctx.rect(padL, top, plotW, laneH); ctx.clip();
+      ctx.strokeStyle = tr.color; ctx.lineWidth = 1.6; ctx.beginPath();
+      for (let i = 0; i < tr.rt.length; i++) {
+        const px = xToPx(tr.rt[i]), py = yToPx(tr.y[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
       ctx.stroke();
-      ctx.setLineDash([]);
-      const midX = (a + b) / 2;
-      const lblY = padT + (idx % 2 === 0 ? 13 : 27);
-      ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
-      const tw = ctx.measureText(rp.label).width;
-      const pillW = tw + 10, pillH = 15;
-      ctx.fillStyle = st.badgeBg;
-      ctx.strokeStyle = st.badgeBd;
-      ctx.lineWidth = 1;
-      ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
-      ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
-      ctx.fillStyle = st.badgeFg;
-      ctx.textAlign = "center";
-      ctx.fillText(rp.label, midX, lblY + 1);
-      regionHandles.push({ id: rp.id, a, b });
+      ctx.restore();
+
+      // Lane border & top-left run name badge
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+      ctx.strokeRect(padL, top, plotW, laneH);
+
+      ctx.font = "600 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+      const nameTxt = tr.run.metadata.sample_name;
+      const nameW = ctx.measureText(nameTxt).width;
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.fillRect(padL + 6, top + 4, nameW + 20, 16);
+      ctx.fillStyle = tr.color;
+      ctx.fillRect(padL + 10, top + 10, 9, 4);
+      ctx.fillStyle = "#1e293b"; ctx.textAlign = "left";
+      ctx.fillText(nameTxt, padL + 23, top + 15);
     });
-    ctx.restore();
-  }
 
-  ctx.strokeStyle = "#f1f5f9";
-  for (const yt of niceTicks(0, yMax, 5)) {
-    const py = padT + plotH - yt / yMax * plotH;
-    ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
-    ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
-    ctx.fillText(fmtNum(yt), padL - 6, py + 3);
-  }
-  for (const xt of niceTicks(x0, x1, 8)) {
-    ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "center";
-    ctx.fillText(xt.toFixed(1), xToPx(xt), padT + plotH + 14);
-  }
-  ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(padL, padT, plotW, plotH);
-  ctx.fillStyle = "#475569"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText("Retention Time (min.)", padL + plotW / 2, h - 4);
-
-  let lx = padL + 4;
-  traces.forEach((tr, idx) => {
-    const off = state.cmpMode === "stacked" ? (traces.length - 1 - idx) * stepOff : 0;
-    ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, plotW, plotH); ctx.clip();
-    ctx.strokeStyle = tr.color; ctx.lineWidth = 1.6; ctx.beginPath();
-    for (let i = 0; i < tr.rt.length; i++) {
-      const px = xToPx(tr.rt[i]), py = padT + plotH - (tr.y[i] + off) / yMax * plotH;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    // Shared X axis at bottom
+    const fullBot = padT + plotH;
+    for (const xt of xTicks) {
+      ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "center";
+      ctx.fillText(xt.toFixed(1), xToPx(xt), fullBot + 14);
     }
-    ctx.stroke(); ctx.restore();
-    ctx.fillStyle = tr.color; ctx.fillRect(lx, 10, 10, 4);
-    ctx.fillStyle = "#334155"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "left";
-    ctx.fillText(tr.run.metadata.sample_name, lx + 14, 15);
-    lx += ctx.measureText(tr.run.metadata.sample_name).width + 28;
-  });
+    ctx.fillStyle = "#475569"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Retention Time (min.)", padL + plotW / 2, h - 4);
 
-  if (cmpDragBox) {
-    const ax = Math.max(padL, Math.min(cmpDragBox.x0, cmpDragBox.x1));
-    const bx = Math.min(padL + plotW, Math.max(cmpDragBox.x0, cmpDragBox.x1));
-    const isReg = cmpDragBox.mode === "select_region";
-    const st = isReg ? getRegionStyle(state.cmpNewRole) : { fill: "rgba(37, 99, 235, 0.14)", edge: "#2563eb", badgeFg: "#1d4ed8" };
-    ctx.fillStyle = st.fill;
-    ctx.fillRect(ax, padT, bx - ax, plotH);
-    ctx.strokeStyle = st.edge;
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([4, 2]);
-    ctx.strokeRect(ax, padT, bx - ax, plotH);
-    ctx.setLineDash([]);
-    if (bx - ax > 8) {
-      const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
-      const tag = isReg ? `${state.cmpNewRole}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.` : `${rA.toFixed(2)}–${rB.toFixed(2)} min.`;
-      ctx.font = "700 10.5px ui-monospace, monospace";
-      ctx.fillStyle = st.badgeFg || "#1d4ed8";
-      ctx.textAlign = "center";
-      ctx.fillText(tag, (ax + bx) / 2, padT + 14);
+    if (cmpDragBox) {
+      const ax = Math.max(padL, Math.min(cmpDragBox.x0, cmpDragBox.x1));
+      const bx = Math.min(padL + plotW, Math.max(cmpDragBox.x0, cmpDragBox.x1));
+      if (cmpDragBox.mode === "zoom" && cmpDragBox.lane) {
+        const ay = Math.max(cmpDragBox.lane.top, Math.min(cmpDragBox.y0, cmpDragBox.y1));
+        const by = Math.min(cmpDragBox.lane.bot, Math.max(cmpDragBox.y0, cmpDragBox.y1));
+        ctx.fillStyle = "rgba(37, 99, 235, 0.14)";
+        ctx.fillRect(ax, ay, bx - ax, by - ay);
+        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.3; ctx.setLineDash([4, 2]);
+        ctx.strokeRect(ax, ay, bx - ax, by - ay);
+        ctx.setLineDash([]);
+      } else {
+        const st = getRegionStyle(state.cmpNewRole);
+        ctx.fillStyle = st.fill;
+        ctx.fillRect(ax, padT, bx - ax, plotH);
+        ctx.strokeStyle = st.edge; ctx.lineWidth = 1.4; ctx.setLineDash([4, 2]);
+        ctx.strokeRect(ax, padT, bx - ax, plotH);
+        ctx.setLineDash([]);
+        if (bx - ax > 8) {
+          const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
+          ctx.font = "700 10.5px ui-monospace, monospace";
+          ctx.fillStyle = st.badgeFg; ctx.textAlign = "center";
+          ctx.fillText(`${state.cmpNewRole}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
+        }
+      }
     }
-  }
 
-  lastCmpGeom = { padL, padT, plotW, plotH, x0, x1, fullX1, xToPx, pxToX, regionHandles };
+    lastCmpGeom = { mode: "stacked", padL, padT, plotW, plotH, x0, x1, fullX1, xToPx, pxToX, regionHandles, lanes };
+  } else {
+    // OVERLAY MODE (flat, Y-only spacing, or Diagonal waterfall spacing)
+    const padT = 26;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const nTr = traces.length;
+    const yStep = nTr > 1 ? (state.cmpOffsetY / 100) * baseMax : 0;
+    const xShiftRt = (nTr > 1 && state.cmpOffsetType === "diag") ? (state.cmpOffsetX / 100) * rtSpan : 0;
+    const plotX0 = rtStart + Math.min(0, (nTr - 1) * xShiftRt);
+    const plotX1 = rtEnd + Math.max(0, (nTr - 1) * xShiftRt);
+    const xToPx = (x) => padL + (x - plotX0) / Math.max(1e-6, plotX1 - plotX0) * plotW;
+    const pxToX = (px) => plotX0 + (px - padL) / Math.max(1, plotW) * (plotX1 - plotX0);
+
+    const autoYMax = baseMax * 1.12 + (nTr - 1) * yStep;
+    const [yMin, yMax] = state.cmpZoomY ? [state.cmpZoomY[0], state.cmpZoomY[1]] : [0, autoYMax];
+    const yToPx = (v) => padT + plotH - (v - yMin) / Math.max(1e-9, yMax - yMin) * plotH;
+    const pxToY = (py) => yMin + (padT + plotH - py) / Math.max(1, plotH) * (yMax - yMin);
+    lanes.push({ idx: 0, top: padT, bot: padT + plotH, yMin, yMax, yToPx, pxToY });
+
+    // Region bands (aligned to trace 0 RT frame)
+    if (EDITION !== "stable" && state.cmpShowRegions && visibleRegions.length) {
+      ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, plotW, plotH); ctx.clip();
+      visibleRegions.forEach((rp, idx) => {
+        const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
+        const st = getRegionStyle(rp.role);
+        ctx.fillStyle = st.fill;
+        ctx.fillRect(a, padT, b - a, plotH);
+        ctx.strokeStyle = st.edge;
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(a, padT); ctx.lineTo(a, padT + plotH);
+        ctx.moveTo(b, padT); ctx.lineTo(b, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const midX = (a + b) / 2;
+        const lblY = padT + (idx % 2 === 0 ? 13 : 27);
+        ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+        const tw = ctx.measureText(rp.label).width;
+        const pillW = tw + 10, pillH = 15;
+        ctx.fillStyle = st.badgeBg;
+        ctx.strokeStyle = st.badgeBd;
+        ctx.lineWidth = 1;
+        ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+        ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+        ctx.fillStyle = st.badgeFg;
+        ctx.textAlign = "center";
+        ctx.fillText(rp.label, midX, lblY + 1);
+        regionHandles.push({ id: rp.id, a, b });
+      });
+      ctx.restore();
+    }
+
+    // Y grid & labels (when offset > 0 and not zoomed, show trace-0 true scale + colored baseline markers instead of fake additive totals)
+    ctx.strokeStyle = "#f1f5f9"; ctx.lineWidth = 1;
+    if (yStep > 0 && !state.cmpZoomY) {
+      const refTicks = state.cmpNorm ? [0, 50, 100] : niceTicks(0, baseMax, 3);
+      for (const yt of refTicks) {
+        const py = yToPx(yt);
+        if (py < padT || py > padT + plotH) continue;
+        ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
+        ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+        ctx.fillText(state.cmpNorm ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + 3);
+      }
+      // Draw subtle colored baseline markers on Y-axis for elevated traces
+      traces.forEach((tr, idx) => {
+        if (idx === 0) return;
+        const py = yToPx(idx * yStep);
+        if (py < padT || py > padT + plotH) return;
+        ctx.fillStyle = tr.color;
+        ctx.beginPath(); ctx.arc(padL - 8, py, 3, 0, Math.PI * 2); ctx.fill();
+      });
+    } else {
+      const yTicks = (!state.cmpZoomY && state.cmpNorm) ? [0, 25, 50, 75, 100] : niceTicks(yMin, yMax, 5);
+      for (const yt of yTicks) {
+        const py = yToPx(yt);
+        if (py < padT - 1 || py > padT + plotH + 1) continue;
+        ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
+        ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+        ctx.fillText((!state.cmpZoomY && state.cmpNorm) ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + 3);
+      }
+    }
+
+    for (const xt of niceTicks(rtStart, rtEnd, 8)) {
+      const px = xToPx(xt);
+      if (px < padL - 2 || px > padL + plotW + 2) continue;
+      ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "center";
+      ctx.fillText(xt.toFixed(1), px, padT + plotH + 14);
+    }
+    ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(padL, padT, plotW, plotH);
+    ctx.fillStyle = "#475569"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Retention Time (min.)", padL + plotW / 2, h - 4);
+
+    // Draw traces back-to-front so front trace (idx=0) sits cleanly on top
+    for (let idx = traces.length - 1; idx >= 0; idx--) {
+      const tr = traces[idx];
+      const dx = idx * xShiftRt;
+      const dy = idx * yStep;
+      ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, plotW, plotH); ctx.clip();
+      if (yStep > 0 || Math.abs(xShiftRt) > 0) {
+        const by = yToPx(dy);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xToPx(rtStart + dx), by);
+        ctx.lineTo(xToPx(rtEnd + dx), by);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.strokeStyle = tr.color; ctx.lineWidth = 1.6; ctx.beginPath();
+      for (let i = 0; i < tr.rt.length; i++) {
+        const px = xToPx(tr.rt[i] + dx), py = yToPx(tr.y[i] + dy);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.restore();
+    }
+
+    // Legend along top
+    let lx = padL + 4;
+    traces.forEach((tr) => {
+      ctx.fillStyle = tr.color; ctx.fillRect(lx, 10, 10, 4);
+      ctx.fillStyle = "#334155"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(tr.run.metadata.sample_name, lx + 14, 15);
+      lx += ctx.measureText(tr.run.metadata.sample_name).width + 28;
+    });
+
+    if (cmpDragBox) {
+      const ax = Math.max(padL, Math.min(cmpDragBox.x0, cmpDragBox.x1));
+      const bx = Math.min(padL + plotW, Math.max(cmpDragBox.x0, cmpDragBox.x1));
+      if (cmpDragBox.mode === "zoom") {
+        const ay = Math.max(padT, Math.min(cmpDragBox.y0, cmpDragBox.y1));
+        const by = Math.min(padT + plotH, Math.max(cmpDragBox.y0, cmpDragBox.y1));
+        ctx.fillStyle = "rgba(37, 99, 235, 0.14)";
+        ctx.fillRect(ax, ay, bx - ax, by - ay);
+        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.3; ctx.setLineDash([4, 2]);
+        ctx.strokeRect(ax, ay, bx - ax, by - ay);
+        ctx.setLineDash([]);
+      } else {
+        const st = getRegionStyle(state.cmpNewRole);
+        ctx.fillStyle = st.fill;
+        ctx.fillRect(ax, padT, bx - ax, plotH);
+        ctx.strokeStyle = st.edge; ctx.lineWidth = 1.4; ctx.setLineDash([4, 2]);
+        ctx.strokeRect(ax, padT, bx - ax, plotH);
+        ctx.setLineDash([]);
+        if (bx - ax > 8) {
+          const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
+          ctx.font = "700 10.5px ui-monospace, monospace";
+          ctx.fillStyle = st.badgeFg; ctx.textAlign = "center";
+          ctx.fillText(`${state.cmpNewRole}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
+        }
+      }
+    }
+
+    lastCmpGeom = { mode: "overlay", padL, padT, plotW, plotH, x0: plotX0, x1: plotX1, fullX1, xToPx, pxToX, regionHandles, lanes };
+  }
 
   if (EDITION !== "stable" && tbl) {
     if (!visibleRegions.length) {
@@ -5106,18 +5391,31 @@ async function boot() {
   document.querySelectorAll(".cmp-sig-btn").forEach((b) => {
     b.onclick = () => {
       state.cmpSig = b.dataset.sig;
+      state.cmpZoomY = null;
       document.querySelectorAll(".cmp-sig-btn").forEach((x) => x.className = "btn btn-sm cmp-sig-btn" + (x === b ? " btn-primary" : ""));
       document.getElementById("cmpEicInputs").classList.toggle("hidden", state.cmpSig !== "EIC");
       renderCompareTab();
     };
   });
   document.getElementById("inCmpMz").value = state.cmpMz;
-  document.getElementById("inCmpMz").onchange = (e) => { state.cmpMz = +e.target.value || 198.98; renderCompareTab(); };
-  document.getElementById("inCmpTol").onchange = (e) => { state.cmpTol = +e.target.value || 0.5; renderCompareTab(); };
-  document.getElementById("btnCmpOverlay").onclick = () => { state.cmpMode = "overlay"; document.getElementById("btnCmpOverlay").className = "btn btn-sm btn-dark"; document.getElementById("btnCmpStacked").className = "btn btn-sm"; renderCompareTab(); };
-  document.getElementById("btnCmpStacked").onclick = () => { state.cmpMode = "stacked"; document.getElementById("btnCmpStacked").className = "btn btn-sm btn-dark"; document.getElementById("btnCmpOverlay").className = "btn btn-sm"; renderCompareTab(); };
-  document.getElementById("chkCmpNorm").onchange = (e) => { state.cmpNorm = e.target.checked; renderCompareTab(); };
-  document.getElementById("chkCmpBL").onchange = (e) => { state.cmpBL = e.target.checked; renderCompareTab(); };
+  document.getElementById("inCmpMz").onchange = (e) => { state.cmpMz = +e.target.value || 198.98; state.cmpZoomY = null; renderCompareTab(); };
+  document.getElementById("inCmpTol").onchange = (e) => { state.cmpTol = +e.target.value || 0.5; state.cmpZoomY = null; renderCompareTab(); };
+  document.getElementById("btnCmpOverlay").onclick = () => {
+    state.cmpMode = "overlay";
+    state.cmpZoomY = null;
+    document.getElementById("btnCmpOverlay").className = "btn btn-sm btn-dark";
+    document.getElementById("btnCmpStacked").className = "btn btn-sm";
+    renderCompareTab();
+  };
+  document.getElementById("btnCmpStacked").onclick = () => {
+    state.cmpMode = "stacked";
+    state.cmpZoomY = null;
+    document.getElementById("btnCmpStacked").className = "btn btn-sm btn-dark";
+    document.getElementById("btnCmpOverlay").className = "btn btn-sm";
+    renderCompareTab();
+  };
+  document.getElementById("chkCmpNorm").onchange = (e) => { state.cmpNorm = e.target.checked; state.cmpZoomY = null; renderCompareTab(); };
+  document.getElementById("chkCmpBL").onchange = (e) => { state.cmpBL = e.target.checked; state.cmpZoomY = null; renderCompareTab(); };
   document.getElementById("btnAddRp").onclick = () => {
     const s = parseFloat(document.getElementById("inRpStart").value), e = parseFloat(document.getElementById("inRpEnd").value);
     if (Number.isNaN(s) || Number.isNaN(e) || Math.abs(e - s) < 0.01) return;
@@ -5136,7 +5434,14 @@ async function boot() {
     renderCompareTab();
     toast(t("toastRpCleared"));
   };
-  document.getElementById("btnCmpToolZoom").onclick = () => { state.cmpTool = "zoom"; syncCmpToolbar(); };
+  wireDropdown("btnCmpToolZoom", "menuCmpZoom");
+  document.getElementById("btnCmpToolZoom").addEventListener("click", () => { state.cmpTool = "zoom"; syncCmpToolbar(); });
+  document.getElementById("btnCmpZoomOut").onclick = () => {
+    document.getElementById("menuCmpZoom").classList.add("hidden");
+    state.cmpZoomX = null;
+    state.cmpZoomY = null;
+    renderCompareTab();
+  };
   document.getElementById("btnCmpToolRegion").onclick = () => { state.cmpTool = "select_region"; syncCmpToolbar(); };
   document.getElementById("selCmpRegionRole").onchange = (e) => {
     state.cmpNewRole = e.target.value;
@@ -5151,6 +5456,35 @@ async function boot() {
   };
   document.getElementById("btnCmpResetZoom").onclick = () => {
     state.cmpZoomX = null;
+    state.cmpZoomY = null;
+    renderCompareTab();
+  };
+  document.getElementById("btnCmpOffY").onclick = () => {
+    state.cmpOffsetType = "y";
+    state.cmpZoomY = null;
+    renderCompareTab();
+  };
+  document.getElementById("btnCmpOffDiag").onclick = () => {
+    state.cmpOffsetType = "diag";
+    if (state.cmpOffsetY === 0) state.cmpOffsetY = 20;
+    if (state.cmpOffsetX === 0) state.cmpOffsetX = 4;
+    state.cmpZoomY = null;
+    renderCompareTab();
+  };
+  document.getElementById("rngCmpOffY").oninput = (e) => {
+    state.cmpOffsetY = +e.target.value;
+    state.cmpZoomY = null;
+    renderCompareTab();
+  };
+  document.getElementById("rngCmpOffX").oninput = (e) => {
+    state.cmpOffsetX = +e.target.value;
+    renderCompareTab();
+  };
+  document.getElementById("btnCmpOffReset").onclick = () => {
+    state.cmpOffsetY = 0;
+    state.cmpOffsetX = 0;
+    state.cmpOffsetType = "y";
+    state.cmpZoomY = null;
     renderCompareTab();
   };
   document.getElementById("btnCmpImportPeaks").onclick = () => {
@@ -5192,8 +5526,13 @@ async function boot() {
     const cmpCanvas = document.getElementById("cmpCanvas");
     const cmpTip = document.getElementById("cmpTip");
     if (!cmpCanvas) return;
-    let cmpDrag = null; // { mode: "zoom"|"select_region", x0, x1 }
+    let cmpDrag = null; // { mode: "zoom"|"select_region", x0, y0, x1, y1, lane }
     let edgeDrag = null; // { id, side: "start"|"end" }
+
+    const findLaneAt = (y) => {
+      if (!lastCmpGeom?.lanes?.length) return null;
+      return lastCmpGeom.lanes.find((l) => y >= l.top && y <= l.bot) || null;
+    };
 
     const findEdgeHit = (x, y) => {
       if (EDITION === "stable" || !state.cmpShowRegions || !lastCmpGeom) return null;
@@ -5221,7 +5560,8 @@ async function boot() {
         return;
       }
       const mode = EDITION === "stable" ? "zoom" : state.cmpTool;
-      cmpDrag = { mode, x0: x, x1: x };
+      const lane = findLaneAt(y) || g.lanes[0] || null;
+      cmpDrag = { mode, x0: x, y0: y, x1: x, y1: y, lane };
       e.preventDefault();
     });
 
@@ -5242,16 +5582,19 @@ async function boot() {
       }
       if (cmpDrag) {
         cmpDrag.x1 = x;
+        cmpDrag.y1 = y;
         renderCompareTab(cmpDrag);
         return;
       }
       if (x >= g.padL && x <= g.padL + g.plotW && y >= g.padT && y <= g.padT + g.plotH) {
         const hit = findEdgeHit(x, y);
-        cmpCanvas.style.cursor = hit ? "ew-resize" : (EDITION !== "stable" && state.cmpTool === "select_region" ? "crosshair" : "default");
+        cmpCanvas.style.cursor = hit ? "ew-resize" : "crosshair";
         if (cmpTip) {
           const rt = g.pxToX(x);
-          cmpTip.textContent = `RT ${rt.toFixed(3)} min.`;
-          cmpTip.style.left = Math.min(rect.width - 110, x + 10) + "px";
+          const lane = findLaneAt(y);
+          const yInfo = lane ? ` · Y ${lane.pxToY(y).toFixed(1)}` : "";
+          cmpTip.textContent = `RT ${rt.toFixed(3)} min.${yInfo}`;
+          cmpTip.style.left = Math.min(rect.width - 140, x + 10) + "px";
           cmpTip.style.top = Math.max(6, y - 24) + "px";
           cmpTip.style.display = "block";
         }
@@ -5266,15 +5609,19 @@ async function boot() {
       if (!cmpDrag || !lastCmpGeom) { cmpDrag = null; return; }
       const g = lastCmpGeom;
       const dx = Math.abs(cmpDrag.x1 - cmpDrag.x0);
+      const dy = Math.abs(cmpDrag.y1 - cmpDrag.y0);
       const mode = cmpDrag.mode;
+      const lane = cmpDrag.lane;
       const ax = Math.max(g.padL, Math.min(cmpDrag.x0, cmpDrag.x1));
       const bx = Math.min(g.padL + g.plotW, Math.max(cmpDrag.x0, cmpDrag.x1));
+      const ay = lane ? Math.max(lane.top, Math.min(cmpDrag.y0, cmpDrag.y1)) : g.padT;
+      const by = lane ? Math.min(lane.bot, Math.max(cmpDrag.y0, cmpDrag.y1)) : g.padT + g.plotH;
       cmpDrag = null;
-      if (dx < 6) { renderCompareTab(); return; }
+      if (dx < 6 && dy < 6) { renderCompareTab(); return; }
       const rt0 = +Math.max(0, g.pxToX(ax)).toFixed(2);
       const rt1 = +Math.min(g.fullX1, g.pxToX(bx)).toFixed(2);
-      if (rt1 - rt0 < 0.02) { renderCompareTab(); return; }
       if (mode === "select_region" && EDITION !== "stable") {
+        if (rt1 - rt0 < 0.02) { renderCompareTab(); return; }
         const list = getActiveRegions();
         const role = state.cmpNewRole || "Product";
         const lbl = makeUniqueRegionLabel(role, list);
@@ -5290,17 +5637,26 @@ async function boot() {
         renderCompareTab();
         toast(t("toastRpAdded")(lbl, rt0.toFixed(2), rt1.toFixed(2)));
       } else {
-        state.cmpZoomX = [rt0, rt1];
+        if (dx >= 6 && rt1 - rt0 >= 0.02) state.cmpZoomX = [rt0, rt1];
+        if (lane && dy >= 10) {
+          const yLow = Math.max(0, lane.pxToY(by));
+          const yHigh = Math.max(yLow + 1e-3, lane.pxToY(ay));
+          state.cmpZoomY = [yLow, yHigh];
+        }
         renderCompareTab();
       }
     };
 
     window.addEventListener("mouseup", finishCmpDrag);
     cmpCanvas.addEventListener("mouseleave", () => { if (cmpTip) cmpTip.style.display = "none"; });
-    cmpCanvas.addEventListener("dblclick", () => { state.cmpZoomX = null; renderCompareTab(); });
+    cmpCanvas.addEventListener("dblclick", () => { state.cmpZoomX = null; state.cmpZoomY = null; renderCompareTab(); });
     cmpCanvas.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      if (state.cmpZoomX) { state.cmpZoomX = null; renderCompareTab(); }
+      if (state.cmpZoomX || state.cmpZoomY) {
+        state.cmpZoomX = null;
+        state.cmpZoomY = null;
+        renderCompareTab();
+      }
     });
   })();
 
