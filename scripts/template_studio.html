@@ -579,10 +579,6 @@
               <span>~</span>
               <input type="number" id="inRtMax" value="" step="0.1" min="0" max="60" style="width:54px;padding:2px 5px;" class="mono" />
               <span>min.</span>
-              <label style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;cursor:pointer;color:#475569;">
-                <input type="checkbox" id="chkCropRange" style="margin:0;cursor:pointer;" />
-                <span data-i18n="lblCropRange"></span>
-              </label>
               <button class="btn btn-sm hidden" id="btnResetRangeInline" type="button" style="padding:1px 6px;color:#4f46e5;" title="Reset Analysis Range">✕</button>
             </div>
           </div>
@@ -614,7 +610,17 @@
           <div class="card-title" data-i18n="titleCompCard"></div>
           <div style="display:flex;gap:5px;align-items:center;font-size:11px;flex-wrap:wrap;" id="compPresetsBar"></div>
         </div>
-        <div class="card-body" style="display:grid;grid-template-columns:2fr 4fr 1.6fr 1fr 1.4fr;gap:8px;align-items:end;">
+        <div class="card-body" style="display:grid;grid-template-columns:1.55fr 2fr 3.6fr 1.5fr 0.9fr 1.3fr;gap:8px;align-items:end;">
+          <div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompType"></div>
+            <select id="selCompType" style="width:100%;">
+              <option value="Starting material">Starting material</option>
+              <option value="Reactant">Reactant</option>
+              <option value="Product">Product</option>
+              <option value="Byproduct">Byproduct</option>
+              <option value="Etc.">Etc.</option>
+            </select>
+          </div>
           <div>
             <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompName"></div>
             <input type="text" id="inCompName" value="Target Compound" style="width:100%;" />
@@ -644,7 +650,10 @@
         <div class="card">
           <div class="card-head">
             <div>
-              <strong id="compResTitle" style="font-size:13px;"></strong>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span id="compResTypeBadge" class="badge" style="font-size:10px;"></span>
+                <strong id="compResTitle" style="font-size:13px;"></strong>
+              </div>
               <div id="compResProps" class="mono" style="font-size:11px;color:#475569;margin-top:2px;"></div>
             </div>
             <span id="compHalogenBadge" class="badge badge-amber hidden" data-i18n="badgeHalogen"></span>
@@ -853,7 +862,6 @@ const I18N = {
     lblStartRt: "시작 RT:",
     lblAnalysisRange: "분석 영역:",
     phRtMax: "끝",
-    lblCropRange: "구간만 보기",
     rangePillPrefix: "분석 영역",
     toastRangeSet: (a, b, n) => `분석 영역 설정: ${a}–${b} min. (${n}개 피크)`,
     toastRangeCleared: "분석 영역을 전체 구간으로 초기화했습니다.",
@@ -888,6 +896,7 @@ const I18N = {
     toastPurityReset: "순도 제외/지정 설정을 초기화했습니다.",
     titleCompCard: "타겟 화합물 · Adduct 자동 매칭 · 동위원소 패턴 검증",
     quickExamples: "빠른 예시:",
+    lblCompType: "화합물 종류",
     lblCompName: "화합물명",
     lblCompQuery: "분자식(Formula), SMILES, 또는 분자량(MW)",
     phCompQuery: "예: C8H7BrO, Brc1ccc(C(C)=O)cc1, 199.04",
@@ -1036,7 +1045,6 @@ const I18N = {
     lblStartRt: "Start RT:",
     lblAnalysisRange: "Range:",
     phRtMax: "End",
-    lblCropRange: "Crop View",
     rangePillPrefix: "Range",
     toastRangeSet: (a, b, n) => `Analysis range set: ${a}–${b} min. (${n} peak${n === 1 ? "" : "s"})`,
     toastRangeCleared: "Reset analysis range to full run.",
@@ -1071,6 +1079,7 @@ const I18N = {
     toastPurityReset: "Reset purity exclusions and Major selection.",
     titleCompCard: "Target Compound · Adduct Matcher · Isotope Pattern Simulator",
     quickExamples: "Quick Examples:",
+    lblCompType: "Category",
     lblCompName: "Compound Name",
     lblCompQuery: "Formula, SMILES, or Molecular Weight (MW)",
     phCompQuery: "e.g. C8H7BrO, Brc1ccc(C(C)=O)cc1, 199.04",
@@ -1232,7 +1241,6 @@ const state = {
   prominencePct: 2.0,
   rtMin: 0.5,
   rtMax: null,
-  cropAnalysisRange: false,
   peakRanges: [], // unified list: { id, label, rt_start, rt_end, source: "auto"|"manual" }
   excludedPeakIds: [],
   majorPeakId: null,
@@ -1294,9 +1302,11 @@ function applyLanguage(lang) {
 window.applyPreset = (idx) => {
   const p = BUILD_PRESETS[idx];
   if (!p) return;
+  const selType = document.getElementById("selCompType");
+  if (selType && p.type) selType.value = p.type;
   document.getElementById("inCompName").value = p.name;
   document.getElementById("inCompQuery").value = p.query;
-  runCompoundAnalysis(p.query, p.name);
+  runCompoundAnalysis(p.query, p.name, p.type);
 };
 
 // === UTILS ===
@@ -1566,7 +1576,7 @@ function getEffectiveAnalysisRange(run) {
     else end = fullMax;
     if (end <= start + 0.02) { start = fullMin; end = fullMax; }
   }
-  const hasStartCut = start > fullMin + 1e-4 && (state.cropAnalysisRange || state.rtMax !== null || Math.abs(start - 0.5) > 1e-4);
+  const hasStartCut = start > fullMin + 1e-4 && (state.rtMax !== null || Math.abs(start - 0.5) > 1e-4);
   const hasEndCut = state.rtMax !== null && end < fullMax - 1e-4;
   return { fullMin, fullMax, start, end, isCustom: hasStartCut || hasEndCut };
 }
@@ -1590,7 +1600,6 @@ function pickBestMsInRange(run, start, end) {
 function syncAnalysisRangeInputs() {
   const inMin = document.getElementById("inRtMin");
   const inMax = document.getElementById("inRtMax");
-  const chkCrop = document.getElementById("chkCropRange");
   const btnInline = document.getElementById("btnResetRangeInline");
   const btnPill = document.getElementById("btnClearRange");
   const run = getActiveRun();
@@ -1598,7 +1607,6 @@ function syncAnalysisRangeInputs() {
 
   if (inMin) inMin.value = state.rtMin !== null && !Number.isNaN(state.rtMin) ? String(state.rtMin) : "";
   if (inMax) inMax.value = state.rtMax !== null && !Number.isNaN(state.rtMax) ? String(state.rtMax) : "";
-  if (chkCrop) chkCrop.checked = !!state.cropAnalysisRange;
   if (btnInline) btnInline.classList.toggle("hidden", !ar.isCustom);
   if (btnPill) {
     if (ar.isCustom) {
@@ -2184,10 +2192,7 @@ function renderChromatogram(dragBox = null) {
 
   const ar = getEffectiveAnalysisRange(run);
   const fullMin = ar.fullMin, fullMax = ar.fullMax;
-  const cropped = ar.isCustom && state.cropAnalysisRange && state.dragTool !== "analysis_range";
-  const baseMin = cropped ? ar.start : fullMin;
-  const baseMax = cropped ? ar.end : fullMax;
-  const x0 = state.zoomX ? state.zoomX[0] : baseMin, x1 = state.zoomX ? state.zoomX[1] : baseMax;
+  const x0 = state.zoomX ? state.zoomX[0] : fullMin, x1 = state.zoomX ? state.zoomX[1] : fullMax;
   const xToPx = (x) => padL + (x - x0) / Math.max(1e-6, x1 - x0) * plotW;
   const pxToX = (px) => x0 + (px - padL) / plotW * (x1 - x0);
 
@@ -2199,8 +2204,8 @@ function renderChromatogram(dragBox = null) {
 
   const fullTop = padT, fullBot = padT + panels.length * panelH + (panels.length - 1) * gap;
 
-  // Excluded front/tail cut-off shading when Analysis Range is set and full run is visible
-  if (ar.isCustom && !cropped) {
+  // Excluded front/tail cut-off shading whenever Analysis Range is set
+  if (ar.isCustom) {
     ctx.save();
     ctx.fillStyle = "rgba(100, 116, 139, 0.13)";
     const cutL = Math.max(padL, Math.min(padL + plotW, xToPx(ar.start)));
@@ -2939,32 +2944,103 @@ function renderIsotopeCanvas() {
   }
   ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(padL, padT, plotW, plotH);
 
-  ctx.strokeStyle = "#0d9488"; ctx.lineWidth = 2; ctx.beginPath();
-  for (const op of iso.obs) {
-    if (op.mz < x0 || op.mz > x1) continue;
-    const px = xToPx(op.mz), py = padT + plotH - op.rel / 124 * plotH;
-    ctx.moveTo(px, padT + plotH); ctx.lineTo(px, py);
-  }
-  ctx.stroke();
+  const pxPerDa = plotW / (x1 - x0);
+  const gap = 2;
+  const barW = Math.max(6, Math.min(18, Math.floor((pxPerDa * 0.62 - gap) / 2)));
+  const yBase = padT + plotH;
 
-  const barW = Math.max(8, plotW / (x1 - x0) * 0.22);
-  for (const tp of iso.theo) {
+  // Match each theoretical peak to the strongest observed peak within ±0.45 Da
+  const usedObs = new Set();
+  const pairs = iso.theo.map((tp) => {
+    let bestIdx = -1, bestRel = 0;
+    for (let i = 0; i < iso.obs.length; i++) {
+      if (usedObs.has(i)) continue;
+      const op = iso.obs[i];
+      if (Math.abs(op.mz - tp.mz) <= 0.45 && op.rel > bestRel) {
+        bestRel = op.rel;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx >= 0) usedObs.add(bestIdx);
+    return { tp, obsRel: bestIdx >= 0 ? iso.obs[bestIdx].rel : 0, obsMz: bestIdx >= 0 ? iso.obs[bestIdx].mz : null };
+  });
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, padT, plotW, plotH);
+  ctx.clip();
+
+  // Draw unmatched extra observed ions (e.g. unexpected peaks) with the same bar width
+  for (let i = 0; i < iso.obs.length; i++) {
+    if (usedObs.has(i)) continue;
+    const op = iso.obs[i];
+    if (op.mz < x0 || op.mz > x1 || op.rel < 1.0) continue;
+    const px = xToPx(op.mz);
+    const bh = (op.rel / 124) * plotH;
+    ctx.fillStyle = "rgba(13, 148, 136, 0.28)";
+    ctx.strokeStyle = "#0d9488";
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(px + gap / 2, yBase - bh, barW, bh);
+    ctx.strokeRect(px + gap / 2, yBase - bh, barW, bh);
+  }
+
+  // Draw Theoretical (left) and Observed (right) side-by-side bars of equal width barW
+  for (const { tp, obsRel } of pairs) {
     if (tp.mz < x0 || tp.mz > x1) continue;
-    const px = xToPx(tp.mz), bh = tp.rel / 124 * plotH;
-    ctx.fillStyle = "rgba(225, 29, 72, 0.34)"; ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 1.4;
-    ctx.fillRect(px - barW / 2, padT + plotH - bh, barW, bh);
-    ctx.strokeRect(px - barW / 2, padT + plotH - bh, barW, bh);
+    const px = xToPx(tp.mz);
+    const theoBh = (tp.rel / 124) * plotH;
+    const obsBh = (obsRel / 124) * plotH;
+
+    // Left bar: Theoretical (rose)
+    const theoX = px - gap / 2 - barW;
+    ctx.fillStyle = "rgba(225, 29, 72, 0.36)";
+    ctx.strokeStyle = "#e11d48";
+    ctx.lineWidth = 1.3;
+    ctx.fillRect(theoX, yBase - theoBh, barW, theoBh);
+    ctx.strokeRect(theoX, yBase - theoBh, barW, theoBh);
+
+    // Right bar: Observed (teal, exact same width)
+    const obsX = px + gap / 2;
+    if (obsBh > 0.5) {
+      ctx.fillStyle = "rgba(13, 148, 136, 0.42)";
+      ctx.strokeStyle = "#0d9488";
+      ctx.lineWidth = 1.3;
+      ctx.fillRect(obsX, yBase - obsBh, barW, obsBh);
+      ctx.strokeRect(obsX, yBase - obsBh, barW, obsBh);
+    }
+
+    const topBh = Math.max(theoBh, obsBh);
     const lbl = `${tp.label} (${tp.rel.toFixed(0)}%)`;
     ctx.font = "600 9.5px ui-monospace, monospace";
-    const tw = ctx.measureText(lbl).width + 6, ly = Math.max(padT + 11, padT + plotH - bh - 7);
-    ctx.fillStyle = "rgba(255,255,255,0.88)"; ctx.fillRect(px - tw / 2, ly - 10, tw, 12);
-    ctx.fillStyle = "#be123c"; ctx.textAlign = "center"; ctx.fillText(lbl, px, ly);
+    const tw = ctx.measureText(lbl).width + 6;
+    const ly = Math.max(padT + 11, yBase - topBh - 6);
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.fillRect(px - tw / 2, ly - 10, tw, 12);
+    ctx.fillStyle = "#be123c";
+    ctx.textAlign = "center";
+    ctx.fillText(lbl, px, ly);
   }
-  ctx.font = "10.5px sans-serif"; ctx.textAlign = "left";
-  ctx.fillStyle = "#e11d48"; ctx.fillRect(padL + 6, 8, 10, 6);
-  ctx.fillStyle = "#334155"; ctx.fillText(`${t("isoTheory")} (${iso.formula} ${iso.adduct})`, padL + 20, 15);
-  ctx.fillStyle = "#0d9488"; ctx.fillRect(padL + 210, 8, 10, 6);
-  ctx.fillStyle = "#334155"; ctx.fillText(t("isoObserved"), padL + 224, 15);
+  ctx.restore();
+
+  // Legend with matching bar swatches
+  ctx.font = "10.5px sans-serif";
+  ctx.textAlign = "left";
+  const theoLeg = `${t("isoTheory")} (${iso.formula} ${iso.adduct})`;
+  ctx.fillStyle = "rgba(225, 29, 72, 0.36)";
+  ctx.strokeStyle = "#e11d48";
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(padL + 6, 7, 10, 8);
+  ctx.strokeRect(padL + 6, 7, 10, 8);
+  ctx.fillStyle = "#334155";
+  ctx.fillText(theoLeg, padL + 20, 15);
+
+  const obsLegX = Math.max(padL + 160, padL + 28 + ctx.measureText(theoLeg).width + 12);
+  ctx.fillStyle = "rgba(13, 148, 136, 0.42)";
+  ctx.strokeStyle = "#0d9488";
+  ctx.fillRect(obsLegX, 7, 10, 8);
+  ctx.strokeRect(obsLegX, 7, 10, 8);
+  ctx.fillStyle = "#334155";
+  ctx.fillText(t("isoObserved"), obsLegX + 14, 15);
 }
 
 // === RENDER COMPARE & REACTION ===
@@ -3205,14 +3281,8 @@ function syncToolButtons() {
 }
 
 function setDragTool(tool) {
-  const prev = state.dragTool;
   state.dragTool = tool;
   syncToolButtons();
-  // Switching into or out of analysis_range reveals/re-crops the full run immediately
-  if (prev === "analysis_range" || tool === "analysis_range") {
-    if (tool === "analysis_range") { state.zoomX = null; state.zoomY = {}; }
-    renderChromatogram();
-  }
 }
 
 // === UNDO HISTORY (Ctrl+Z) ===
@@ -3234,7 +3304,6 @@ function captureUndoSnapshot() {
     smoothWindow: state.smoothWindow,
     rtMin: state.rtMin,
     rtMax: state.rtMax,
-    cropAnalysisRange: state.cropAnalysisRange,
     zoomX: state.zoomX, zoomY: state.zoomY,
     specZoomX: state.specZoomX, specZoomY: state.specZoomY,
     selectedRT: state.selectedRT,
@@ -3276,7 +3345,6 @@ function undoLastAction() {
   state.smoothWindow = s.smoothWindow;
   state.rtMin = s.rtMin !== undefined ? s.rtMin : 0.5;
   state.rtMax = s.rtMax !== undefined ? s.rtMax : null;
-  state.cropAnalysisRange = !!s.cropAnalysisRange;
   state.zoomX = s.zoomX; state.zoomY = s.zoomY || {};
   state.specZoomX = s.specZoomX; state.specZoomY = s.specZoomY;
   state.selectedRT = s.selectedRT;
@@ -3448,9 +3516,27 @@ function switchTab(tab) {
   refreshAll();
 }
 
+const COMP_TYPE_STYLES = {
+  "Starting material": "background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;",
+  "Reactant": "background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;",
+  "Product": "background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;",
+  "Byproduct": "background:#fffbeb;color:#b45309;border:1px solid #fde68a;",
+  "Etc.": "background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;",
+};
+
 function renderCompoundResults() {
   const cr = state.compResult; if (!cr) return;
   document.getElementById("compResults").classList.remove("hidden");
+  const typeBadge = document.getElementById("compResTypeBadge");
+  if (typeBadge) {
+    if (cr.type) {
+      typeBadge.textContent = cr.type;
+      typeBadge.style.cssText = "font-size:10px;" + (COMP_TYPE_STYLES[cr.type] || COMP_TYPE_STYLES["Etc."]);
+      typeBadge.classList.remove("hidden");
+    } else {
+      typeBadge.classList.add("hidden");
+    }
+  }
   document.getElementById("compResTitle").textContent = cr.name;
   document.getElementById("compResProps").textContent =
     `${cr.info.formula ? `${t("formulaPrefix")}: ${cr.info.formula} · ` : ""}Exact Mass: ${cr.info.exact.toFixed(4)} · Avg MW: ${cr.info.avg.toFixed(2)}`;
@@ -3485,10 +3571,11 @@ function renderIsotopeUI() {
   renderIsotopeCanvas();
 }
 
-function runCompoundAnalysis(customQuery, customName) {
+function runCompoundAnalysis(customQuery, customName, customType) {
   const run = getActiveRun();
   const q = (customQuery ?? document.getElementById("inCompQuery").value).trim();
   const name = (customName ?? document.getElementById("inCompName").value).trim() || "Target";
+  const type = customType ?? (document.getElementById("selCompType")?.value || "Etc.");
   const pol = document.getElementById("selCompPol").value;
   const tol = Number(document.getElementById("inCompTol").value) || 0.5;
   const errEl = document.getElementById("compErr");
@@ -3507,7 +3594,7 @@ function runCompoundAnalysis(customQuery, customName) {
       }
       return { adduct: adName, mzEx, mzAv, maxI, bestRt, pct, detected };
     });
-    state.compResult = { name, query: q, info, adducts, tol };
+    state.compResult = { type, name, query: q, info, adducts, tol };
     renderCompoundResults();
 
     const sel = document.getElementById("selIsoAdduct");
@@ -3721,9 +3808,6 @@ function initCanvasInteractions() {
           pushUndo();
           state.rtMin = +a.toFixed(2);
           state.rtMax = +b.toFixed(2);
-          state.cropAnalysisRange = true;
-          state.zoomX = null;
-          state.zoomY = {};
           state.dragTool = "zoom";
           const run = getActiveRun();
           state.peakRanges = run ? detectPeaksUV(run) : [];
@@ -4378,7 +4462,6 @@ async function boot() {
     state.bgRange = null;
     state.rtMin = 0.5;
     state.rtMax = null;
-    state.cropAnalysisRange = false;
     if (run) {
       delete state.chromLabelOffsets[run.run_id];
       if (hadRange) {
@@ -4399,9 +4482,6 @@ async function boot() {
     pushUndo();
     state.rtMin = 0.5;
     state.rtMax = null;
-    state.cropAnalysisRange = false;
-    state.zoomX = null;
-    state.zoomY = {};
     if (state.dragTool === "analysis_range") state.dragTool = "zoom";
     const run = getActiveRun();
     state.peakRanges = run ? detectPeaksUV(run) : [];
@@ -4426,14 +4506,9 @@ async function boot() {
     if (vMax !== null && vMax <= vMin + 0.05) {
       const tmp = vMin; vMin = Math.max(0, vMax); vMax = Math.max(vMin + 0.1, tmp);
     }
-    const wasCustom = getEffectiveAnalysisRange(run).isCustom;
     state.rtMin = +vMin.toFixed(2);
     state.rtMax = vMax !== null ? +Math.min(fullMax, vMax).toFixed(2) : null;
     const nowCustom = getEffectiveAnalysisRange(run).isCustom;
-    if (!wasCustom && nowCustom) state.cropAnalysisRange = true;
-    if (!nowCustom) state.cropAnalysisRange = false;
-    state.zoomX = null;
-    state.zoomY = {};
     state.peakRanges = run ? detectPeaksUV(run) : [];
     state.excludedPeakIds = [];
     state.majorPeakId = null;
@@ -4451,16 +4526,6 @@ async function boot() {
       const ar = getEffectiveAnalysisRange(run);
       toast(t("toastRangeSet")(ar.start.toFixed(2), ar.end.toFixed(2), state.peakRanges.length));
     }
-  };
-  document.getElementById("chkCropRange").onchange = (e) => {
-    pushUndo();
-    state.cropAnalysisRange = e.target.checked;
-    state.zoomX = null;
-    state.zoomY = {};
-    if (state.cropAnalysisRange && state.dragTool === "analysis_range") state.dragTool = "zoom";
-    syncToolButtons();
-    syncAnalysisRangeInputs();
-    renderChromatogram();
   };
 
   document.getElementById("btnSpecRel").onclick = () => {

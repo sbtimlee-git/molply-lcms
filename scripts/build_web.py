@@ -302,9 +302,9 @@ def main() -> None:
     if args.data_dir and args.data_dir.exists():
         runs = build_private_local_runs(args.data_dir)
         presets = [
-            {"name": "Target MW", "query": "300.1", "btnKo": "MW 예시", "btnEn": "MW Example", "mz": 301.1},
-            {"name": "Br Compound", "query": "C9H7BrN2", "btnKo": "C9H7BrN2 (Br)", "btnEn": "C9H7BrN2 (Br)", "mz": 222.99},
-            {"name": "SMILES (Br)", "query": "Brc1ccc(-c2ccn[nH]2)cc1", "btnKo": "SMILES 예시", "btnEn": "SMILES Example", "mz": 222.99},
+            {"type": "Product", "name": "Target MW", "query": "300.1", "btnKo": "MW 예시", "btnEn": "MW Example", "mz": 301.1},
+            {"type": "Starting material", "name": "Br Compound", "query": "C9H7BrN2", "btnKo": "C9H7BrN2 (Br)", "btnEn": "C9H7BrN2 (Br)", "mz": 222.99},
+            {"type": "Reactant", "name": "SMILES (Br)", "query": "Brc1ccc(-c2ccn[nH]2)cc1", "btnKo": "SMILES 예시", "btnEn": "SMILES Example", "mz": 222.99},
         ]
         rp = [
             {"id": "rp1", "label": "Peak A", "rt_start": 5.0, "rt_end": 5.5},
@@ -317,10 +317,10 @@ def main() -> None:
     # Default: Public GitHub Pages builds with clean synthetic Suzuki coupling demo
     demo_runs = build_synthetic_demo_runs()
     demo_presets = [
-        {"name": "4-Bromoacetophenone (SM)", "query": "C8H7BrO", "btnKo": "반응물 C8H7BrO (Br)", "btnEn": "SM: C8H7BrO (Br)", "mz": 198.98},
-        {"name": "4-Phenylacetophenone (Product)", "query": "C14H12O", "btnKo": "생성물 C14H12O", "btnEn": "Product: C14H12O", "mz": 197.10},
-        {"name": "SM (SMILES)", "query": "CC(=O)c1ccc(Br)cc1", "btnKo": "SMILES 예시 (Br)", "btnEn": "SMILES Example (Br)", "mz": 198.98},
-        {"name": "Byproduct (C16H14O2)", "query": "C16H14O2", "btnKo": "부산물 C16H14O2", "btnEn": "Byproduct: C16H14O2", "mz": 239.11},
+        {"type": "Starting material", "name": "4-Bromoacetophenone (SM)", "query": "C8H7BrO", "btnKo": "반응물 C8H7BrO (Br)", "btnEn": "SM: C8H7BrO (Br)", "mz": 198.98},
+        {"type": "Product", "name": "4-Phenylacetophenone (Product)", "query": "C14H12O", "btnKo": "생성물 C14H12O", "btnEn": "Product: C14H12O", "mz": 197.10},
+        {"type": "Starting material", "name": "SM (SMILES)", "query": "CC(=O)c1ccc(Br)cc1", "btnKo": "SMILES 예시 (Br)", "btnEn": "SMILES Example (Br)", "mz": 198.98},
+        {"type": "Byproduct", "name": "Byproduct (C16H14O2)", "query": "C16H14O2", "btnKo": "부산물 C16H14O2", "btnEn": "Byproduct: C16H14O2", "mz": 239.11},
     ]
     demo_rp = [
         {"id": "rp1", "label": "SM (4-Br)", "rt_start": 5.20, "rt_end": 5.65},
