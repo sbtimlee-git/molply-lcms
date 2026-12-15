@@ -808,7 +808,7 @@ const DEFAULT_REACTION_PEAKS = __DEFAULT_REACTION_PEAKS__;
 // === FULL KR / EN DICTIONARY ===
 const I18N = {
   ko: {
-    tabAnalyze: "단일 분석 (UV·MS)",
+    tabAnalyze: "스펙트럼 분석",
     tabCompound: "타겟 · Adduct · 동위원소",
     tabCompare: "반응 모니터링 · 비교",
     tabMethod: "메서드 · 조건",
@@ -854,7 +854,7 @@ const I18N = {
     menuIntRemove: "선택 제거",
     menuIntClear: "전체 제거",
     btnResetZoom: "Reset",
-    chromHint: "MS 구간 선택 모드에서 클릭/드래그 → 스펙트럼 · 더블클릭: 줌 초기화",
+    chromHint: "MS 구간 선택 모드에서 클릭/드래그 → 스펙트럼 · 우클릭/더블클릭: 줌 아웃",
     hintManualPeak: "수동 적분 모드: 크로마토그램에서 구간을 드래그하면 기존 피크를 유지한 채 추가됩니다.",
     hintRemovePeak: "선택 제거 모드: 제거할 피크 영역을 클릭하거나 드래그하세요.",
     hintAnalysisRange: "분석 영역 모드: 크로마토그램에서 분석할 구간을 드래그하세요 (앞뒤 노이즈 제외)",
@@ -992,7 +992,7 @@ const I18N = {
     bgSubtracted: "배경 차감",
   },
   en: {
-    tabAnalyze: "Single Run (UV·MS)",
+    tabAnalyze: "Spectrum Analysis",
     tabCompound: "Target · Adduct · Isotope",
     tabCompare: "Reaction & Compare",
     tabMethod: "Method & Info",
@@ -1038,7 +1038,7 @@ const I18N = {
     menuIntRemove: "Remove Selected",
     menuIntClear: "Clear All",
     btnResetZoom: "Reset",
-    chromHint: "Use 'Select MS' to click/drag spectrum · Double-click: reset zoom",
+    chromHint: "Use 'Select MS' to click/drag spectrum · Right-click/dbl-click: zoom out",
     hintManualPeak: "Manual Integrate: drag a range on the chromatogram to add a peak (existing peaks stay).",
     hintRemovePeak: "Remove Selected: click or drag across integrated peak(s) to remove them.",
     hintAnalysisRange: "Analysis Range: drag across the clean RT window to exclude messy front/tail.",
@@ -3697,7 +3697,7 @@ function initCanvasInteractions() {
   };
 
   cCanvas.addEventListener("mousedown", (e) => {
-    if (!lastChromGeom) return;
+    if (e.button !== 0 || !lastChromGeom) return;
     const rect = cCanvas.getBoundingClientRect();
     startPx = e.clientX - rect.left; startPy = e.clientY - rect.top;
     curPx = startPx; curPy = startPy;
@@ -4000,6 +4000,16 @@ function initCanvasInteractions() {
     if (state.zoomX || Object.keys(state.zoomY).length) pushUndo();
     state.zoomX = null; state.zoomY = {}; renderChromatogram();
   });
+  cCanvas.addEventListener("contextmenu", (e) => {
+    if (state.dragTool !== "zoom") return;
+    e.preventDefault();
+    if (state.zoomX || Object.keys(state.zoomY).length) {
+      pushUndo();
+      state.zoomX = null;
+      state.zoomY = {};
+      renderChromatogram();
+    }
+  });
   cCanvas.addEventListener("mouseleave", () => {
     state.hoverChromX = null; state.hoverUvPoint = null; cTip.style.display = "none";
     if (!dragChromLbl && !state.draggingRangeEdge) {
@@ -4062,6 +4072,14 @@ function initCanvasInteractions() {
     if (hit) {
       e.preventDefault();
       hideSpecLabel(hit.key);
+      return;
+    }
+    if (state.specZoomX || state.specZoomY) {
+      e.preventDefault();
+      pushUndo();
+      state.specZoomX = null;
+      state.specZoomY = null;
+      renderSpectrum();
     }
   });
 
