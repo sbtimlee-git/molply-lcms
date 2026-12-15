@@ -761,6 +761,24 @@
       <div id="cmpSamplePills" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
 
       <div class="card">
+        <div class="card-head exp-only" style="gap:8px;padding:7px 12px;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-dark" id="btnCmpToolZoom" type="button" data-i18n="toolZoom"></button>
+            <button class="btn btn-sm" id="btnCmpToolRegion" type="button" data-i18n="btnCmpSelectRegion"></button>
+            <select id="selCmpRegionRole" style="font-size:11.5px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
+              <option value="SM">SM (Starting material)</option>
+              <option value="Reactant">Reactant</option>
+              <option value="Product" selected>Product</option>
+              <option value="Byproduct">Byproduct</option>
+              <option value="Etc.">Etc.</option>
+            </select>
+            <span style="width:1px;height:16px;background:#e2e8f0;margin:0 2px;"></span>
+            <button class="btn btn-sm btn-toggle-on" id="btnCmpToggleRegions" type="button" data-i18n="btnCmpShowRegions"></button>
+            <button class="btn btn-sm" id="btnCmpImportPeaks" type="button" data-i18n="btnCmpImportPeaks"></button>
+            <button class="btn btn-sm" id="btnCmpResetZoom" type="button" data-i18n="btnResetZoom"></button>
+          </div>
+          <span id="cmpModeHint" style="font-size:11px;color:var(--muted);"></span>
+        </div>
         <div class="canvas-wrap" style="height:340px;">
           <canvas id="cmpCanvas"></canvas>
           <div class="tooltip" id="cmpTip"></div>
@@ -774,14 +792,22 @@
             <div style="font-size:11px;color:var(--muted);" data-i18n="subReaction"></div>
           </div>
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-            <input type="text" id="inRpLabel" style="width:144px;" />
-            <input type="number" id="inRpStart" step="0.05" style="width:88px;" class="mono" />
+            <select id="inRpRole" style="font-size:11.5px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
+              <option value="SM">SM</option>
+              <option value="Reactant">Reactant</option>
+              <option value="Product" selected>Product</option>
+              <option value="Byproduct">Byproduct</option>
+              <option value="Etc.">Etc.</option>
+            </select>
+            <input type="text" id="inRpLabel" style="width:128px;" />
+            <input type="number" id="inRpStart" step="0.05" style="width:82px;" class="mono" />
             <span>–</span>
-            <input type="number" id="inRpEnd" step="0.05" style="width:88px;" class="mono" />
+            <input type="number" id="inRpEnd" step="0.05" style="width:82px;" class="mono" />
             <button class="btn btn-sm btn-teal" id="btnAddRp" data-i18n="btnAddRange"></button>
+            <button class="btn btn-sm hidden" id="btnClearRp" type="button" style="color:var(--rose);border-color:#fecdd3;background:#fff1f2;" data-i18n="menuIntClear"></button>
           </div>
         </div>
-        <div id="rpChips" style="padding:8px 12px;border-bottom:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:6px;"></div>
+        <div id="rpChips" style="padding:8px 12px;border-bottom:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
         <div class="tbl-wrap">
           <table id="reactionTable"></table>
         </div>
@@ -964,8 +990,19 @@ const I18N = {
     btnStacked: "스택 (Stacked)",
     lblNormalize: "정규화 (0–100%)",
     lblCompareSamples: "비교 대상:",
+    btnCmpSelectRegion: "+ 구간 드래그 선택",
+    btnCmpShowRegions: "구간 표시",
+    btnCmpImportPeaks: "피크에서 가져오기",
+    cmpHintZoom: "드래그: X축 확대 · 우클릭/더블클릭: 줌 아웃 · 구간 경계선 드래그로 RT 조정",
+    cmpHintRegion: "차트에서 피크 구간을 좌우로 드래그하면 선택한 분류(SM/Product 등)로 바로 추가됩니다.",
+    rpEmptyGuide: "지정된 구간이 없습니다. 위 차트에서 '+ 구간 드래그 선택'으로 피크를 드래그하거나 '피크에서 가져오기' 또는 오른쪽 수동 입력으로 SM·Product·Byproduct 구간을 설정하세요.",
+    rpNoneVisible: "표시 중인 구간이 없습니다. 위 구간 칩의 체크박스를 켜거나 새 구간을 추가하세요.",
+    toastRpAdded: (lbl, a, b) => `구간 추가됨: ${lbl} (${a}–${b} min.)`,
+    toastRpImported: (n) => `UV 피크에서 ${n}개 구간을 가져왔습니다.`,
+    toastRpImportedNone: "새로 가져올 피크 구간이 없습니다.",
+    toastRpCleared: "모든 비교 구간을 삭제했습니다.",
     titleReaction: "합성 반응 모니터링 · 전환율 (Area % 비교)",
-    subReaction: "SM(반응물), Product(생성물) 등의 RT 구간을 지정하면 샘플별 면적 비율을 자동 비교합니다.",
+    subReaction: "차트 드래그 또는 수동 입력으로 SM·Reactant·Product·Byproduct RT 구간을 지정하고 샘플별 면적 비율을 비교합니다.",
     phRpLabel: "피크명 (예: Product)",
     phRpStart: "시작 RT",
     phRpEnd: "종료 RT",
@@ -1152,8 +1189,19 @@ const I18N = {
     btnStacked: "Stacked",
     lblNormalize: "Normalize (0–100%)",
     lblCompareSamples: "Runs:",
+    btnCmpSelectRegion: "+ Select Region",
+    btnCmpShowRegions: "Show Regions",
+    btnCmpImportPeaks: "Import Peaks",
+    cmpHintZoom: "Drag: X zoom · Right-click/dbl-click: zoom out · Drag region edges to adjust RT",
+    cmpHintRegion: "Drag horizontally over a peak on the chart to create a labeled SM/Product/Byproduct region.",
+    rpEmptyGuide: "No regions defined yet. Use '+ Select Region' to drag over peaks above, click 'Import Peaks', or add RT windows manually.",
+    rpNoneVisible: "No visible regions. Check a region chip above or add a new region.",
+    toastRpAdded: (lbl, a, b) => `Region added: ${lbl} (${a}–${b} min.)`,
+    toastRpImported: (n) => `Imported ${n} region(s) from UV peaks.`,
+    toastRpImportedNone: "No new peak regions to import.",
+    toastRpCleared: "Cleared all comparison regions.",
     titleReaction: "Reaction Monitoring · Conversion (Area % Comparison)",
-    subReaction: "Define RT windows for SM, Product, or Byproducts to compare Area % across runs.",
+    subReaction: "Drag on the chart or enter RT windows for SM, Reactant, Product, or Byproducts to compare Area % across runs.",
     phRpLabel: "Label (e.g. Product)",
     phRpStart: "Start RT",
     phRpEnd: "End RT",
@@ -1301,14 +1349,49 @@ const state = {
   cmpBL: true,
   cmpMz: BUILD_PRESETS[0]?.mz || 198.98,
   cmpTol: 0.5,
-  reactionPeaks: DEFAULT_REACTION_PEAKS.map((x) => ({ ...x })),
+  cmpTool: "zoom",       // "zoom" | "select_region"
+  cmpZoomX: null,        // [rt0, rt1] or null
+  cmpShowRegions: true,
+  cmpNewRole: "Product",
+  reactionPeaksByFolder: {
+    uploaded: [],
+    example: DEFAULT_REACTION_PEAKS.map((x) => {
+      const low = String(x.label || "").toLowerCase();
+      const role = low.includes("byproduct") ? "Byproduct" : low.includes("product") ? "Product" : (low.includes("sm") || low.includes("starting")) ? "SM" : low.includes("reactant") ? "Reactant" : "Etc.";
+      return { ...x, role, visible: true };
+    }),
+  },
   compResult: null,
   isoResult: null,
 };
 
+const REGION_ROLE_STYLES = {
+  SM:        { fill: "rgba(37, 99, 235, 0.13)",  edge: "#2563eb", badgeBg: "#eff6ff", badgeFg: "#1d4ed8", badgeBd: "#bfdbfe", defaultLabel: "SM" },
+  Reactant:  { fill: "rgba(99, 102, 241, 0.13)", edge: "#6366f1", badgeBg: "#eef2ff", badgeFg: "#4338ca", badgeBd: "#c7d2fe", defaultLabel: "Reactant" },
+  Product:   { fill: "rgba(16, 185, 129, 0.14)", edge: "#059669", badgeBg: "#ecfdf5", badgeFg: "#047857", badgeBd: "#a7f3d0", defaultLabel: "Product" },
+  Byproduct: { fill: "rgba(225, 29, 72, 0.12)",  edge: "#e11d48", badgeBg: "#fff1f2", badgeFg: "#be123c", badgeBd: "#fecdd3", defaultLabel: "Byproduct" },
+  "Etc.":    { fill: "rgba(245, 158, 11, 0.15)", edge: "#d97706", badgeBg: "#fffbeb", badgeFg: "#b45309", badgeBd: "#fde68a", defaultLabel: "Region" },
+};
+function getRegionStyle(role) { return REGION_ROLE_STYLES[role] || REGION_ROLE_STYLES["Etc."]; }
+function getActiveRegions(folder = state.activeFolder) {
+  if (!state.reactionPeaksByFolder[folder]) state.reactionPeaksByFolder[folder] = [];
+  return state.reactionPeaksByFolder[folder];
+}
+function setActiveRegions(list, folder = state.activeFolder) {
+  state.reactionPeaksByFolder[folder] = list;
+}
+function makeUniqueRegionLabel(role, existing) {
+  const base = getRegionStyle(role).defaultLabel;
+  if (!existing.some((r) => r.label === base)) return base;
+  let n = 2;
+  while (existing.some((r) => r.label === `${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
+
 let lastChromGeom = null;
 let lastSpecData = null;
 let lastSpecGeom = null;
+let lastCmpGeom = null;
 let lastPeaks = [];
 let lastPuritySummary = null;
 let lastChromLabels = [];
@@ -3180,9 +3263,26 @@ function renderIsotopeCanvas() {
 }
 
 // === RENDER COMPARE & REACTION ===
-function renderCompareTab() {
+function syncCmpToolbar() {
+  const bZoom = document.getElementById("btnCmpToolZoom");
+  const bReg = document.getElementById("btnCmpToolRegion");
+  const bShow = document.getElementById("btnCmpToggleRegions");
+  const hint = document.getElementById("cmpModeHint");
+  const selRole = document.getElementById("selCmpRegionRole");
+  if (bZoom) bZoom.className = "btn btn-sm" + (state.cmpTool === "zoom" ? " btn-dark" : "");
+  if (bReg) bReg.className = "btn btn-sm" + (state.cmpTool === "select_region" ? " btn-teal" : "");
+  if (bShow) bShow.classList.toggle("btn-toggle-on", state.cmpShowRegions);
+  if (selRole) selRole.value = state.cmpNewRole;
+  if (hint) hint.textContent = state.cmpTool === "select_region" ? t("cmpHintRegion") : t("cmpHintZoom");
+}
+
+function renderCompareTab(cmpDragBox = null) {
+  syncCmpToolbar();
   const folderRuns = getFolderRuns(state.activeFolder);
+  const folderRegions = getActiveRegions(state.activeFolder);
+  const visibleRegions = folderRegions.filter((rp) => rp.visible !== false);
   const emptyMsg = state.activeFolder === "uploaded" ? t("emptyUploaded") : t("emptyExample");
+
   document.getElementById("cmpSamplePills").innerHTML = `<span style="font-size:12px;color:var(--muted);font-weight:600;">${t("lblCompareSamples")}</span>` +
     (folderRuns.length
       ? folderRuns.map((r, idx) => {
@@ -3195,9 +3295,31 @@ function renderCompareTab() {
       : `<span style="font-size:12px;color:#94a3b8;">${emptyMsg}</span>`);
 
   if (EDITION !== "stable") {
-    document.getElementById("rpChips").innerHTML = state.reactionPeaks.map((rp) =>
-      `<span class="chip mono" style="background:#f1f5f9;"><strong>${rp.label}</strong> (${rp.rt_start.toFixed(2)}–${rp.rt_end.toFixed(2)} min.) <button class="chip-x" onclick="deleteRp('${rp.id}')">✕</button></span>`
-    ).join("");
+    const clearBtn = document.getElementById("btnClearRp");
+    if (clearBtn) clearBtn.classList.toggle("hidden", folderRegions.length === 0);
+    const chipsEl = document.getElementById("rpChips");
+    if (chipsEl) {
+      if (!folderRegions.length) {
+        chipsEl.innerHTML = `<span style="font-size:11.5px;color:#64748b;">${t("rpEmptyGuide")}</span>`;
+      } else {
+        const roles = ["SM", "Reactant", "Product", "Byproduct", "Etc."];
+        chipsEl.innerHTML = folderRegions.map((rp) => {
+          const st = getRegionStyle(rp.role);
+          const on = rp.visible !== false;
+          const escLabel = String(rp.label || "").replace(/"/g, "&quot;");
+          return `<span class="chip" style="background:${on ? st.badgeBg : '#f8fafc'};border-color:${on ? st.badgeBd : '#e2e8f0'};opacity:${on ? 1 : 0.55};padding:3px 7px;gap:5px;">
+            <input type="checkbox" ${on ? "checked" : ""} onchange="toggleRpVisible('${rp.id}', this.checked)" style="cursor:pointer;margin:0;" title="Show/Hide" />
+            <span style="width:7px;height:7px;border-radius:50%;background:${st.edge};display:inline-block;flex-shrink:0;"></span>
+            <select onchange="updateRpRole('${rp.id}', this.value)" style="font-size:10.5px;font-weight:700;color:${st.badgeFg};background:transparent;border:none;outline:none;cursor:pointer;padding:0;">
+              ${roles.map((rl) => `<option value="${rl}" ${rp.role === rl ? "selected" : ""}>${rl}</option>`).join("")}
+            </select>
+            <input type="text" value="${escLabel}" onchange="updateRpLabel('${rp.id}', this.value)" style="font-size:11px;font-weight:600;color:#0f172a;background:rgba(255,255,255,0.65);border:1px solid transparent;border-radius:4px;padding:1px 4px;width:86px;" onfocus="this.style.borderColor='#94a3b8';this.style.background='#fff';" onblur="this.style.borderColor='transparent';this.style.background='rgba(255,255,255,0.65)';" />
+            <span class="mono" style="font-size:10.5px;color:#475569;">(${rp.rt_start.toFixed(2)}–${rp.rt_end.toFixed(2)} min.)</span>
+            <button class="chip-x" onclick="deleteRp('${rp.id}')" title="Delete">✕</button>
+          </span>`;
+        }).join("");
+      }
+    }
   }
 
   const activeRuns = folderRuns.filter((r) => state.compareIds.includes(r.run_id));
@@ -3205,6 +3327,7 @@ function renderCompareTab() {
   const { ctx, w, h } = setupCanvas(canvas);
   const tbl = document.getElementById("reactionTable");
   if (!activeRuns.length) {
+    lastCmpGeom = null;
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "#94a3b8";
     ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
@@ -3225,20 +3348,47 @@ function renderCompareTab() {
   });
 
   const padL = 56, padR = 16, padT = 26, padB = 34, plotW = w - padL - padR, plotH = h - padT - padB;
-  const x0 = 0, x1 = Math.max(...traces.map((tr) => tr.rt[tr.rt.length - 1] || 13), 1);
+  const fullX1 = Math.max(...traces.map((tr) => tr.rt[tr.rt.length - 1] || 13), 1);
+  const x0 = state.cmpZoomX ? Math.max(0, state.cmpZoomX[0]) : 0;
+  const x1 = state.cmpZoomX ? Math.min(fullX1, state.cmpZoomX[1]) : fullX1;
   const rawMax = Math.max(...traces.flatMap((tr) => tr.y.length ? [Math.max(...tr.y)] : [1]), 1);
   const stepOff = state.cmpMode === "stacked" ? (state.cmpNorm ? 115 : rawMax * 1.15) : 0;
   const yMax = state.cmpMode === "stacked" ? stepOff * traces.length : rawMax * 1.12;
-  const xToPx = (x) => padL + (x - x0) / (x1 - x0) * plotW;
+  const xToPx = (x) => padL + (x - x0) / Math.max(1e-6, x1 - x0) * plotW;
+  const pxToX = (px) => x0 + (px - padL) / Math.max(1, plotW) * (x1 - x0);
 
-  if (EDITION !== "stable") {
-    state.reactionPeaks.forEach((rp, idx) => {
+  const regionHandles = [];
+  if (EDITION !== "stable" && state.cmpShowRegions && visibleRegions.length) {
+    ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, plotW, plotH); ctx.clip();
+    visibleRegions.forEach((rp, idx) => {
       const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
-      ctx.fillStyle = idx % 2 === 0 ? "rgba(37,99,235,0.08)" : "rgba(16,185,129,0.10)";
+      const st = getRegionStyle(rp.role);
+      ctx.fillStyle = st.fill;
       ctx.fillRect(a, padT, b - a, plotH);
-      ctx.fillStyle = "#334155"; ctx.font = "600 10px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(rp.label, (a + b) / 2, padT + (idx % 2 === 0 ? 12 : 26));
+      ctx.strokeStyle = st.edge;
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(a, padT); ctx.lineTo(a, padT + plotH);
+      ctx.moveTo(b, padT); ctx.lineTo(b, padT + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const midX = (a + b) / 2;
+      const lblY = padT + (idx % 2 === 0 ? 13 : 27);
+      ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+      const tw = ctx.measureText(rp.label).width;
+      const pillW = tw + 10, pillH = 15;
+      ctx.fillStyle = st.badgeBg;
+      ctx.strokeStyle = st.badgeBd;
+      ctx.lineWidth = 1;
+      ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+      ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+      ctx.fillStyle = st.badgeFg;
+      ctx.textAlign = "center";
+      ctx.fillText(rp.label, midX, lblY + 1);
+      regionHandles.push({ id: rp.id, a, b });
     });
+    ctx.restore();
   }
 
   ctx.strokeStyle = "#f1f5f9";
@@ -3272,22 +3422,54 @@ function renderCompareTab() {
     lx += ctx.measureText(tr.run.metadata.sample_name).width + 28;
   });
 
+  if (cmpDragBox) {
+    const ax = Math.max(padL, Math.min(cmpDragBox.x0, cmpDragBox.x1));
+    const bx = Math.min(padL + plotW, Math.max(cmpDragBox.x0, cmpDragBox.x1));
+    const isReg = cmpDragBox.mode === "select_region";
+    const st = isReg ? getRegionStyle(state.cmpNewRole) : { fill: "rgba(37, 99, 235, 0.14)", edge: "#2563eb", badgeFg: "#1d4ed8" };
+    ctx.fillStyle = st.fill;
+    ctx.fillRect(ax, padT, bx - ax, plotH);
+    ctx.strokeStyle = st.edge;
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 2]);
+    ctx.strokeRect(ax, padT, bx - ax, plotH);
+    ctx.setLineDash([]);
+    if (bx - ax > 8) {
+      const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
+      const tag = isReg ? `${state.cmpNewRole}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.` : `${rA.toFixed(2)}–${rB.toFixed(2)} min.`;
+      ctx.font = "700 10.5px ui-monospace, monospace";
+      ctx.fillStyle = st.badgeFg || "#1d4ed8";
+      ctx.textAlign = "center";
+      ctx.fillText(tag, (ax + bx) / 2, padT + 14);
+    }
+  }
+
+  lastCmpGeom = { padL, padT, plotW, plotH, x0, x1, fullX1, xToPx, pxToX, regionHandles };
+
   if (EDITION !== "stable" && tbl) {
-    const head = `<thead><tr><th>${t("colSample")}</th><th>${t("colAcquired")}</th>${state.reactionPeaks.map((rp) => `<th>${rp.label} (${rp.rt_start}–${rp.rt_end} min.)</th>`).join("")}<th style="text-align:right;">${t("colTotalArea")}</th></tr></thead>`;
-    const rows = activeRuns.map((run) => {
-      const peaks = integrateManual(run, state.reactionPeaks);
-      const tot = peaks.reduce((s, p) => s + p.area, 0);
-      return `<tr>
-        <td><strong>${run.metadata.sample_name}</strong></td>
-        <td style="color:var(--muted);">${run.metadata.acquired_at || "-"}</td>
-        ${state.reactionPeaks.map((rp) => {
-          const m = peaks.find((p) => p.label === rp.label);
-          return m ? `<td class="mono"><strong style="color:var(--blue);">${m.area_pct.toFixed(1)}%</strong> <span style="font-size:10.5px;color:#64748b;">(Area ${m.area.toFixed(1)}${m.base_peak_mz ? `, m/z ${m.base_peak_mz.toFixed(1)}` : ""})</span></td>` : `<td style="color:#cbd5e1;">0.0%</td>`;
-        }).join("")}
-        <td class="mono" style="text-align:right;">${tot.toFixed(1)}</td>
-      </tr>`;
-    }).join("");
-    tbl.innerHTML = head + `<tbody class="num">${rows}</tbody>`;
+    if (!visibleRegions.length) {
+      tbl.innerHTML = `<tbody><tr><td style="text-align:center;color:#94a3b8;padding:14px;font-size:12px;">${folderRegions.length ? t("rpNoneVisible") : t("rpEmptyGuide")}</td></tr></tbody>`;
+    } else {
+      const head = `<thead><tr><th>${t("colSample")}</th><th>${t("colAcquired")}</th>${visibleRegions.map((rp) => {
+        const st = getRegionStyle(rp.role);
+        return `<th><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${st.edge};margin-right:4px;"></span>${rp.label} <span style="font-weight:400;color:#64748b;">(${rp.rt_start.toFixed(2)}–${rp.rt_end.toFixed(2)} min.)</span></th>`;
+      }).join("")}<th style="text-align:right;">${t("colTotalArea")}</th></tr></thead>`;
+      const rows = activeRuns.map((run) => {
+        const peaks = integrateManual(run, visibleRegions);
+        const tot = peaks.reduce((s, p) => s + p.area, 0);
+        return `<tr>
+          <td><strong>${run.metadata.sample_name}</strong></td>
+          <td style="color:var(--muted);">${run.metadata.acquired_at || "-"}</td>
+          ${visibleRegions.map((rp) => {
+            const m = peaks.find((p) => p.label === rp.label && Math.abs(p.rt_start - rp.rt_start) < 0.05);
+            const st = getRegionStyle(rp.role);
+            return m ? `<td class="mono"><strong style="color:${st.badgeFg};">${m.area_pct.toFixed(1)}%</strong> <span style="font-size:10.5px;color:#64748b;">(Area ${m.area.toFixed(1)}${m.base_peak_mz ? `, m/z ${m.base_peak_mz.toFixed(1)}` : ""})</span></td>` : `<td style="color:#cbd5e1;">0.0%</td>`;
+          }).join("")}
+          <td class="mono" style="text-align:right;">${tot.toFixed(1)}</td>
+        </tr>`;
+      }).join("");
+      tbl.innerHTML = head + `<tbody class="num">${rows}</tbody>`;
+    }
   }
 }
 
@@ -3709,7 +3891,29 @@ window.toggleCompareRun = (id) => {
   state.compareIds = state.compareIds.includes(id) ? state.compareIds.filter((x) => x !== id) : [...state.compareIds, id];
   renderCompareTab();
 };
-window.deleteRp = (id) => { state.reactionPeaks = state.reactionPeaks.filter((x) => x.id !== id); renderCompareTab(); };
+window.deleteRp = (id) => {
+  setActiveRegions(getActiveRegions().filter((x) => x.id !== id));
+  renderCompareTab();
+};
+window.toggleRpVisible = (id, checked) => {
+  const item = getActiveRegions().find((x) => x.id === id);
+  if (item) { item.visible = !!checked; renderCompareTab(); }
+};
+window.updateRpRole = (id, role) => {
+  const list = getActiveRegions();
+  const item = list.find((x) => x.id === id);
+  if (!item) return;
+  const prevDefault = getRegionStyle(item.role).defaultLabel;
+  item.role = role;
+  if (item.label === prevDefault || item.label.startsWith(prevDefault + " ")) {
+    item.label = makeUniqueRegionLabel(role, list.filter((x) => x.id !== id));
+  }
+  renderCompareTab();
+};
+window.updateRpLabel = (id, val) => {
+  const item = getActiveRegions().find((x) => x.id === id);
+  if (item && val.trim()) { item.label = val.trim(); renderCompareTab(); }
+};
 
 function switchTab(tab) {
   state.activeTab = tab;
@@ -4917,11 +5121,189 @@ async function boot() {
   document.getElementById("btnAddRp").onclick = () => {
     const s = parseFloat(document.getElementById("inRpStart").value), e = parseFloat(document.getElementById("inRpEnd").value);
     if (Number.isNaN(s) || Number.isNaN(e) || Math.abs(e - s) < 0.01) return;
-    const lbl = document.getElementById("inRpLabel").value.trim() || `Peak ${state.reactionPeaks.length + 1}`;
-    state.reactionPeaks.push({ id: "rp_" + Date.now(), label: lbl, rt_start: Math.min(s, e), rt_end: Math.max(s, e) });
+    const role = document.getElementById("inRpRole")?.value || "Product";
+    const list = getActiveRegions();
+    const lbl = document.getElementById("inRpLabel").value.trim() || makeUniqueRegionLabel(role, list);
+    const rt0 = +Math.min(s, e).toFixed(2), rt1 = +Math.max(s, e).toFixed(2);
+    list.push({ id: "rp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), role, label: lbl, rt_start: rt0, rt_end: rt1, visible: true });
+    state.cmpShowRegions = true;
     document.getElementById("inRpLabel").value = ""; document.getElementById("inRpStart").value = ""; document.getElementById("inRpEnd").value = "";
     renderCompareTab();
+    toast(t("toastRpAdded")(lbl, rt0.toFixed(2), rt1.toFixed(2)));
   };
+  document.getElementById("btnClearRp").onclick = () => {
+    setActiveRegions([]);
+    renderCompareTab();
+    toast(t("toastRpCleared"));
+  };
+  document.getElementById("btnCmpToolZoom").onclick = () => { state.cmpTool = "zoom"; syncCmpToolbar(); };
+  document.getElementById("btnCmpToolRegion").onclick = () => { state.cmpTool = "select_region"; syncCmpToolbar(); };
+  document.getElementById("selCmpRegionRole").onchange = (e) => {
+    state.cmpNewRole = e.target.value;
+    const inRole = document.getElementById("inRpRole");
+    if (inRole) inRole.value = state.cmpNewRole;
+    state.cmpTool = "select_region";
+    syncCmpToolbar();
+  };
+  document.getElementById("btnCmpToggleRegions").onclick = () => {
+    state.cmpShowRegions = !state.cmpShowRegions;
+    renderCompareTab();
+  };
+  document.getElementById("btnCmpResetZoom").onclick = () => {
+    state.cmpZoomX = null;
+    renderCompareTab();
+  };
+  document.getElementById("btnCmpImportPeaks").onclick = () => {
+    const folderRuns = getFolderRuns(state.activeFolder);
+    const activeRuns = folderRuns.filter((r) => state.compareIds.includes(r.run_id));
+    const curRun = getActiveRun();
+    const srcRun = (curRun && activeRuns.some((r) => r.run_id === curRun.run_id)) ? curRun : (activeRuns[0] || folderRuns[0]);
+    if (!srcRun?.uv) { toast(t("toastRpImportedNone")); return; }
+    const detected = detectPeaksUV(srcRun).sort((a, b) => a.rt_start - b.rt_start);
+    const list = getActiveRegions();
+    const roleCycle = ["SM", "Product", "Byproduct", "Reactant", "Etc."];
+    let added = 0;
+    detected.forEach((pk, idx) => {
+      const overlaps = list.some((r) => Math.min(r.rt_end, pk.rt_end) - Math.max(r.rt_start, pk.rt_start) > 0.05);
+      if (overlaps) return;
+      const role = roleCycle[idx % roleCycle.length];
+      const lbl = makeUniqueRegionLabel(role, list);
+      list.push({
+        id: "rp_" + Date.now() + "_" + idx,
+        role,
+        label: lbl,
+        rt_start: +pk.rt_start.toFixed(2),
+        rt_end: +pk.rt_end.toFixed(2),
+        visible: true,
+      });
+      added++;
+    });
+    if (added > 0) {
+      state.cmpShowRegions = true;
+      renderCompareTab();
+      toast(t("toastRpImported")(added));
+    } else {
+      toast(t("toastRpImportedNone"));
+    }
+  };
+
+  // Interactive mouse handlers for Multi-Spectrum canvas (#cmpCanvas)
+  (function initCmpCanvasInteractions() {
+    const cmpCanvas = document.getElementById("cmpCanvas");
+    const cmpTip = document.getElementById("cmpTip");
+    if (!cmpCanvas) return;
+    let cmpDrag = null; // { mode: "zoom"|"select_region", x0, x1 }
+    let edgeDrag = null; // { id, side: "start"|"end" }
+
+    const findEdgeHit = (x, y) => {
+      if (EDITION === "stable" || !state.cmpShowRegions || !lastCmpGeom) return null;
+      const g = lastCmpGeom;
+      if (y < g.padT || y > g.padT + g.plotH) return null;
+      let best = null, bestD = 7;
+      for (const h of g.regionHandles) {
+        const da = Math.abs(x - h.a), db = Math.abs(x - h.b);
+        if (da < bestD) { bestD = da; best = { id: h.id, side: "start" }; }
+        if (db < bestD) { bestD = db; best = { id: h.id, side: "end" }; }
+      }
+      return best;
+    };
+
+    cmpCanvas.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || !lastCmpGeom) return;
+      const rect = cmpCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const g = lastCmpGeom;
+      if (x < g.padL || x > g.padL + g.plotW || y < g.padT || y > g.padT + g.plotH) return;
+      const hit = findEdgeHit(x, y);
+      if (hit) {
+        edgeDrag = hit;
+        e.preventDefault();
+        return;
+      }
+      const mode = EDITION === "stable" ? "zoom" : state.cmpTool;
+      cmpDrag = { mode, x0: x, x1: x };
+      e.preventDefault();
+    });
+
+    cmpCanvas.addEventListener("mousemove", (e) => {
+      if (!lastCmpGeom) return;
+      const rect = cmpCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const g = lastCmpGeom;
+      if (edgeDrag) {
+        const rt = +Math.max(0, Math.min(g.fullX1, g.pxToX(x))).toFixed(2);
+        const item = getActiveRegions().find((r) => r.id === edgeDrag.id);
+        if (item) {
+          if (edgeDrag.side === "start") item.rt_start = Math.min(rt, +(item.rt_end - 0.03).toFixed(2));
+          else item.rt_end = Math.max(rt, +(item.rt_start + 0.03).toFixed(2));
+          renderCompareTab();
+        }
+        return;
+      }
+      if (cmpDrag) {
+        cmpDrag.x1 = x;
+        renderCompareTab(cmpDrag);
+        return;
+      }
+      if (x >= g.padL && x <= g.padL + g.plotW && y >= g.padT && y <= g.padT + g.plotH) {
+        const hit = findEdgeHit(x, y);
+        cmpCanvas.style.cursor = hit ? "ew-resize" : (EDITION !== "stable" && state.cmpTool === "select_region" ? "crosshair" : "default");
+        if (cmpTip) {
+          const rt = g.pxToX(x);
+          cmpTip.textContent = `RT ${rt.toFixed(3)} min.`;
+          cmpTip.style.left = Math.min(rect.width - 110, x + 10) + "px";
+          cmpTip.style.top = Math.max(6, y - 24) + "px";
+          cmpTip.style.display = "block";
+        }
+      } else {
+        cmpCanvas.style.cursor = "default";
+        if (cmpTip) cmpTip.style.display = "none";
+      }
+    });
+
+    const finishCmpDrag = () => {
+      if (edgeDrag) { edgeDrag = null; return; }
+      if (!cmpDrag || !lastCmpGeom) { cmpDrag = null; return; }
+      const g = lastCmpGeom;
+      const dx = Math.abs(cmpDrag.x1 - cmpDrag.x0);
+      const mode = cmpDrag.mode;
+      const ax = Math.max(g.padL, Math.min(cmpDrag.x0, cmpDrag.x1));
+      const bx = Math.min(g.padL + g.plotW, Math.max(cmpDrag.x0, cmpDrag.x1));
+      cmpDrag = null;
+      if (dx < 6) { renderCompareTab(); return; }
+      const rt0 = +Math.max(0, g.pxToX(ax)).toFixed(2);
+      const rt1 = +Math.min(g.fullX1, g.pxToX(bx)).toFixed(2);
+      if (rt1 - rt0 < 0.02) { renderCompareTab(); return; }
+      if (mode === "select_region" && EDITION !== "stable") {
+        const list = getActiveRegions();
+        const role = state.cmpNewRole || "Product";
+        const lbl = makeUniqueRegionLabel(role, list);
+        list.push({
+          id: "rp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          role,
+          label: lbl,
+          rt_start: rt0,
+          rt_end: rt1,
+          visible: true,
+        });
+        state.cmpShowRegions = true;
+        renderCompareTab();
+        toast(t("toastRpAdded")(lbl, rt0.toFixed(2), rt1.toFixed(2)));
+      } else {
+        state.cmpZoomX = [rt0, rt1];
+        renderCompareTab();
+      }
+    };
+
+    window.addEventListener("mouseup", finishCmpDrag);
+    cmpCanvas.addEventListener("mouseleave", () => { if (cmpTip) cmpTip.style.display = "none"; });
+    cmpCanvas.addEventListener("dblclick", () => { state.cmpZoomX = null; renderCompareTab(); });
+    cmpCanvas.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      if (state.cmpZoomX) { state.cmpZoomX = null; renderCompareTab(); }
+    });
+  })();
+
   document.getElementById("btnToggleAcq").onclick = () => document.getElementById("rawAcqPre").classList.toggle("hidden");
 
   initCanvasInteractions();
