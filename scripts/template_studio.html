@@ -145,7 +145,28 @@
   .card-title { font-size: 12px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 6px; }
   .card-body { padding: 12px; }
 
-  .sample-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+  .sample-list { display: flex; flex-direction: column; gap: 6px; }
+  .run-folder {
+    border: 1px solid var(--border); border-radius: 9px; background: #fff; overflow: hidden;
+  }
+  .run-folder.active-folder { border-color: #93c5fd; box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.12); }
+  .run-folder-head {
+    width: 100%; border: none; background: #f8fafc; padding: 7px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    cursor: pointer; font-size: 12px; font-weight: 700; color: #334155; text-align: left;
+    transition: background 0.12s;
+  }
+  .run-folder-head:hover { background: #f1f5f9; }
+  .run-folder.active-folder > .run-folder-head { background: #eff6ff; color: #1d4ed8; }
+  .run-folder-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .run-folder-caret { font-size: 10px; color: #64748b; width: 11px; display: inline-block; transition: transform 0.12s; }
+  .run-folder-body {
+    padding: 6px; display: flex; flex-direction: column; gap: 6px;
+    max-height: 220px; overflow-y: auto; border-top: 1px solid #f1f5f9; background: #fff;
+  }
+  .run-folder-empty {
+    font-size: 11px; color: #94a3b8; text-align: center; padding: 12px 6px;
+  }
   .sample-item {
     padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
     cursor: pointer; transition: 0.12s; background: #fff; position: relative;
@@ -810,7 +831,7 @@ const I18N = {
   ko: {
     tabAnalyze: "스펙트럼 분석",
     tabCompound: "타겟 · Adduct · 동위원소",
-    tabCompare: "반응 모니터링 · 비교",
+    tabCompare: "다중 스펙트럼 분석",
     tabMethod: "메서드 · 조건",
     btnUpload: "업로드",
     menuUploadZip: "ZIP 파일 업로드",
@@ -829,6 +850,10 @@ const I18N = {
     dropTitle: "Agilent .zip 또는 .D 파일을 여기에 놓으세요",
     dropSub: "모든 데이터는 외부 전송 없이 브라우저 안에서 직접 파싱됩니다.",
     secSequence: "Runs",
+    folderUploaded: "업로드됨",
+    folderExample: "예시",
+    emptyUploaded: "아직 업로드 된 파일이 없습니다.",
+    emptyExample: "예시 파일이 없습니다.",
     secProcessing: "신호 · 전처리 설정",
     lblBaselineLine: "Baseline선",
     lblBaselineCorrect: "Baseline 보정",
@@ -994,7 +1019,7 @@ const I18N = {
   en: {
     tabAnalyze: "Spectrum Analysis",
     tabCompound: "Target · Adduct · Isotope",
-    tabCompare: "Reaction & Compare",
+    tabCompare: "Multi-Spectrum Analysis",
     tabMethod: "Method & Info",
     btnUpload: "Upload",
     menuUploadZip: "Upload ZIP Archive",
@@ -1013,6 +1038,10 @@ const I18N = {
     dropTitle: "Drop Agilent .zip or .D files here",
     dropSub: "All parsing and analysis runs 100% locally in your browser — zero server uploads.",
     secSequence: "Runs",
+    folderUploaded: "Uploaded",
+    folderExample: "Examples",
+    emptyUploaded: "No uploaded files yet.",
+    emptyExample: "No example files.",
     secProcessing: "Signal & Processing",
     lblBaselineLine: "Baseline",
     lblBaselineCorrect: "Baseline Correction",
@@ -1224,6 +1253,8 @@ const state = {
   lang: savedLang === "en" ? "en" : "ko",
   runs: [],
   activeRunId: null,
+  activeFolder: "example",
+  openFolders: { uploaded: false, example: true },
   compareIds: [],
   activeTab: "analyze",
   showUV: true, showTIC: true, showBPC: false, showBL: false,
@@ -1284,7 +1315,13 @@ let lastChromLabels = [];
 let lastSpecLabels = [];
 
 function isDemoRun(run) {
-  return !!(run && (run.is_demo || String(run.run_id || "").startsWith("demo_") || run.metadata?.operator === "DEMO"));
+  return !!(run && (run.is_demo || String(run.run_id || "").startsWith("demo_") || run.metadata?.operator === "DEMO" || run.metadata?.operator === "EXAMPLE"));
+}
+
+function getFolderRuns(folder = state.activeFolder) {
+  return folder === "uploaded"
+    ? state.runs.filter((r) => !isDemoRun(r))
+    : state.runs.filter((r) => isDemoRun(r));
 }
 
 function isDemoPresetValue(name, query) {
@@ -3128,23 +3165,36 @@ function renderIsotopeCanvas() {
 
 // === RENDER COMPARE & REACTION ===
 function renderCompareTab() {
+  const folderRuns = getFolderRuns(state.activeFolder);
+  const emptyMsg = state.activeFolder === "uploaded" ? t("emptyUploaded") : t("emptyExample");
   document.getElementById("cmpSamplePills").innerHTML = `<span style="font-size:12px;color:var(--muted);font-weight:600;">${t("lblCompareSamples")}</span>` +
-    state.runs.map((r, idx) => {
-      const on = state.compareIds.includes(r.run_id);
-      return `<button class="chip" style="opacity:${on ? 1 : 0.45};border-color:${on ? PALETTE[idx % PALETTE.length] : '#e2e8f0'}" onclick="toggleCompareRun('${r.run_id}')">
-        <span style="width:8px;height:8px;border-radius:50%;background:${PALETTE[idx % PALETTE.length]};display:inline-block;"></span>
-        ${r.metadata.sample_name}
-      </button>`;
-    }).join("");
+    (folderRuns.length
+      ? folderRuns.map((r, idx) => {
+          const on = state.compareIds.includes(r.run_id);
+          return `<button class="chip" style="opacity:${on ? 1 : 0.45};border-color:${on ? PALETTE[idx % PALETTE.length] : '#e2e8f0'}" onclick="toggleCompareRun('${r.run_id}')">
+            <span style="width:8px;height:8px;border-radius:50%;background:${PALETTE[idx % PALETTE.length]};display:inline-block;"></span>
+            ${r.metadata.sample_name}
+          </button>`;
+        }).join("")
+      : `<span style="font-size:12px;color:#94a3b8;">${emptyMsg}</span>`);
 
   document.getElementById("rpChips").innerHTML = state.reactionPeaks.map((rp) =>
     `<span class="chip mono" style="background:#f1f5f9;"><strong>${rp.label}</strong> (${rp.rt_start.toFixed(2)}–${rp.rt_end.toFixed(2)} min.) <button class="chip-x" onclick="deleteRp('${rp.id}')">✕</button></span>`
   ).join("");
 
-  const activeRuns = state.runs.filter((r) => state.compareIds.includes(r.run_id));
+  const activeRuns = folderRuns.filter((r) => state.compareIds.includes(r.run_id));
   const canvas = document.getElementById("cmpCanvas");
   const { ctx, w, h } = setupCanvas(canvas);
-  if (!activeRuns.length) return;
+  const tbl = document.getElementById("reactionTable");
+  if (!activeRuns.length) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(emptyMsg, w / 2, h / 2);
+    if (tbl) tbl.innerHTML = "";
+    return;
+  }
 
   const traces = activeRuns.map((run, idx) => {
     let rt = [], y = [];
@@ -3202,7 +3252,6 @@ function renderCompareTab() {
     lx += ctx.measureText(tr.run.metadata.sample_name).width + 28;
   });
 
-  const tbl = document.getElementById("reactionTable");
   const head = `<thead><tr><th>${t("colSample")}</th><th>${t("colAcquired")}</th>${state.reactionPeaks.map((rp) => `<th>${rp.label} (${rp.rt_start}–${rp.rt_end} min.)</th>`).join("")}<th style="text-align:right;">${t("colTotalArea")}</th></tr></thead>`;
   const rows = activeRuns.map((run) => {
     const peaks = integrateManual(run, state.reactionPeaks);
@@ -3287,9 +3336,20 @@ function renderMethodTab() {
 // === SIDEBAR & GLOBAL REFRESH ===
 function getActiveRun() { return state.runs.find((r) => r.run_id === state.activeRunId) || null; }
 
+window.toggleRunFolder = (folder) => {
+  if (state.activeFolder !== folder) {
+    state.activeFolder = folder;
+    state.openFolders = { uploaded: folder === "uploaded", example: folder === "example" };
+  } else {
+    state.openFolders[folder] = !state.openFolders[folder];
+  }
+  renderSidebar();
+  if (state.activeTab === "compare") renderCompareTab();
+};
+
 function renderSidebar() {
   document.getElementById("runCount").textContent = state.runs.length;
-  document.getElementById("sampleList").innerHTML = state.runs.map((r) => `
+  const renderRunItem = (r) => `
     <div class="sample-item ${r.run_id === state.activeRunId ? "active" : ""}" onclick="selectRun('${r.run_id}')">
       <button class="sample-del" onclick="event.stopPropagation();deleteRun('${r.run_id}')" title="Remove">✕</button>
       <div class="sample-name">${r.metadata.sample_name}</div>
@@ -3299,7 +3359,31 @@ function renderSidebar() {
         ${r.metadata.vial_location ? `<span>${r.metadata.vial_location}</span>` : ""}
       </div>
     </div>
-  `).join("");
+  `;
+  const folders = [
+    { key: "uploaded", label: t("folderUploaded"), emptyText: t("emptyUploaded"), runs: getFolderRuns("uploaded") },
+    { key: "example",  label: t("folderExample"),  emptyText: t("emptyExample"),  runs: getFolderRuns("example")  },
+  ];
+  document.getElementById("sampleList").innerHTML = folders.map((f) => {
+    const isActive = state.activeFolder === f.key;
+    const isOpen = !!state.openFolders[f.key];
+    return `
+      <div class="run-folder ${isActive ? "active-folder" : ""}" data-folder="${f.key}">
+        <button type="button" class="run-folder-head" onclick="toggleRunFolder('${f.key}')">
+          <span class="run-folder-left">
+            <span class="run-folder-caret">${isOpen ? "▾" : "▸"}</span>
+            <span>${f.label}</span>
+          </span>
+          <span class="badge">${f.runs.length}</span>
+        </button>
+        ${isOpen ? `
+          <div class="run-folder-body">
+            ${f.runs.length ? f.runs.map(renderRunItem).join("") : `<div class="run-folder-empty">${f.emptyText}</div>`}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }).join("");
 
   const eicEl = document.getElementById("eicChips");
   document.getElementById("eicEmptyHint").classList.toggle("hidden", state.eicTargets.length > 0);
@@ -3505,6 +3589,11 @@ window.selectRun = (id) => {
   state.excludedPeakIds = [];
   state.majorPeakId = null;
   const run = getActiveRun();
+  if (run) {
+    const f = isDemoRun(run) ? "example" : "uploaded";
+    state.activeFolder = f;
+    state.openFolders = { uploaded: f === "uploaded", example: f === "example" };
+  }
   const curName = document.getElementById("inCompName")?.value || "";
   const curQuery = document.getElementById("inCompQuery")?.value || "";
   syncTargetCardForRun(run, prevWasDemo || isDemoPresetValue(curName, curQuery));
@@ -3516,10 +3605,14 @@ window.selectRun = (id) => {
   refreshAll();
 };
 window.deleteRun = (id) => {
+  const deleted = state.runs.find((r) => r.run_id === id);
+  const deletedFolder = deleted ? (isDemoRun(deleted) ? "example" : "uploaded") : state.activeFolder;
   state.runs = state.runs.filter((r) => r.run_id !== id);
   state.compareIds = state.compareIds.filter((x) => x !== id);
   if (state.activeRunId === id) {
-    if (state.runs.length) window.selectRun(state.runs[0].run_id);
+    const sameFolder = getFolderRuns(deletedFolder);
+    if (sameFolder.length) window.selectRun(sameFolder[0].run_id);
+    else if (state.runs.length) window.selectRun(state.runs[0].run_id);
     else { state.activeRunId = null; state.peakRanges = []; state.excludedPeakIds = []; state.majorPeakId = null; refreshAll(); }
   } else refreshAll();
 };
@@ -4482,6 +4575,8 @@ async function handleUploadFiles(fileList) {
     if (!newRuns.length) throw new Error(t("errNoValidD"));
     state.runs.push(...newRuns);
     newRuns.forEach((r) => state.compareIds.push(r.run_id));
+    state.activeFolder = "uploaded";
+    state.openFolders = { uploaded: true, example: false };
     syncTargetCardForRun(newRuns[0], true);
     window.selectRun(newRuns[0].run_id);
     toast(t("toastUploaded")(newRuns.length));

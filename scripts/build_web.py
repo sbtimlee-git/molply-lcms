@@ -45,8 +45,8 @@ def build_synthetic_demo_runs() -> List[Dict[str, Any]]:
     configs = [
         {
             "run_id": "demo_1hr",
-            "sample_name": "Demo_Suzuki_Rxn_1hr",
-            "acquired_at": "Demo Run 1 (1 hr)",
+            "sample_name": "Example_Suzuki_Rxn_1hr",
+            "acquired_at": "Example Run 1 (1 hr)",
             "vial": "Vial 1",
             "sm_uv": 980.0,
             "prod_uv": 640.0,
@@ -54,8 +54,8 @@ def build_synthetic_demo_runs() -> List[Dict[str, Any]]:
         },
         {
             "run_id": "demo_4hr",
-            "sample_name": "Demo_Suzuki_Rxn_4hr",
-            "acquired_at": "Demo Run 2 (4 hr)",
+            "sample_name": "Example_Suzuki_Rxn_4hr",
+            "acquired_at": "Example Run 2 (4 hr)",
             "vial": "Vial 2",
             "sm_uv": 195.0,
             "prod_uv": 1410.0,
@@ -147,8 +147,8 @@ def build_synthetic_demo_runs() -> List[Dict[str, Any]]:
             bpmz.append(float(bp[0]))
 
         raw_acq = (
-            f"Data File  : {cfg['sample_name']}.D (Synthetic Demo Dataset)\n"
-            f"Acq. Method: DEMO_12min_254nm.M\n"
+            f"Data File  : {cfg['sample_name']}.D (Synthetic Example Dataset)\n"
+            f"Acq. Method: Example_12min_254nm.M\n"
             f"Pump Flow  : 0.700 mL/min | Stoptime: 12.00 min | Column Temp: 35.0 C | Inj: 5.0 uL\n"
             f"Solvent A  : H2O 0.1% Formic acid\n"
             f"Solvent B  : ACN 0.1% Formic acid\n"
@@ -164,9 +164,9 @@ def build_synthetic_demo_runs() -> List[Dict[str, Any]]:
                 "sample_name": cfg["sample_name"],
                 "folder_name": f"{cfg['sample_name']}.D",
                 "acquired_at": cfg["acquired_at"],
-                "operator": "DEMO",
-                "instrument": "Agilent LC + G6135B MSD (Demo)",
-                "method_name": "DEMO_12min_254nm.M",
+                "operator": "EXAMPLE",
+                "instrument": "Agilent LC + G6135B MSD (Example)",
+                "method_name": "Example_12min_254nm.M",
                 "flow_ml_min": 0.7,
                 "stop_time_min": 12.0,
                 "column_temp_c": 35.0,
