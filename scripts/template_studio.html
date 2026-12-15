@@ -471,8 +471,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
               <button class="btn btn-sm btn-rose hidden mono" id="btnClickedMzEic"></button>
-              <button class="btn btn-sm btn-dark" id="btnSpecRel">%</button>
-              <button class="btn btn-sm" id="btnSpecAbs">Counts</button>
+              <button class="btn btn-sm btn-dark" id="btnSpecUnit" type="button">Counts</button>
               <button class="btn btn-sm btn-dark" id="btnToggleSpecLabels" type="button" data-i18n="btnSpecLabels"></button>
               <button class="btn btn-sm hidden" id="btnRestoreSpecLabels" type="button"></button>
               <button class="btn btn-sm" id="btnResetSpecZoom" data-i18n="btnFullMz"></button>
@@ -1256,7 +1255,7 @@ const state = {
   draggingRangeEdge: null,  // "start" | "end" | null
   selectedRT: null,
   bgRange: null,
-  specRel: true,
+  specRel: false,
   clickedMz: null,
   prominencePct: 2.0,
   rtMin: 0.5,
@@ -3428,8 +3427,8 @@ function undoLastAction() {
   document.getElementById("lblSmooth").textContent = state.smoothWindow === 0 ? "Off" : `${state.smoothWindow} pts`;
   document.getElementById("btnChromFontReset").textContent = Math.round(state.chromFontScale * 100) + "%";
   document.getElementById("btnSpecFontReset").textContent = Math.round(state.specFontScale * 100) + "%";
-  document.getElementById("btnSpecRel").className = state.specRel ? "btn btn-sm btn-dark" : "btn btn-sm";
-  document.getElementById("btnSpecAbs").className = !state.specRel ? "btn btn-sm btn-dark" : "btn btn-sm";
+  const unitBtn = document.getElementById("btnSpecUnit");
+  if (unitBtn) unitBtn.textContent = state.specRel ? "%" : "Counts";
 
   refreshAll();
   toast(t("toastUndo"));
@@ -4676,20 +4675,11 @@ async function boot() {
     }
   };
 
-  document.getElementById("btnSpecRel").onclick = () => {
-    if (state.specRel && !state.specZoomY) return;
+  document.getElementById("btnSpecUnit").onclick = () => {
     pushUndo();
-    state.specRel = true; state.specZoomY = null;
-    document.getElementById("btnSpecRel").className = "btn btn-sm btn-dark";
-    document.getElementById("btnSpecAbs").className = "btn btn-sm";
-    renderSpectrum();
-  };
-  document.getElementById("btnSpecAbs").onclick = () => {
-    if (!state.specRel && !state.specZoomY) return;
-    pushUndo();
-    state.specRel = false; state.specZoomY = null;
-    document.getElementById("btnSpecAbs").className = "btn btn-sm btn-dark";
-    document.getElementById("btnSpecRel").className = "btn btn-sm";
+    state.specRel = !state.specRel;
+    state.specZoomY = null;
+    document.getElementById("btnSpecUnit").textContent = state.specRel ? "%" : "Counts";
     renderSpectrum();
   };
   document.getElementById("btnToggleSpecLabels").onclick = () => {
@@ -4704,7 +4694,7 @@ async function boot() {
     renderSpectrum();
     toast(t("toastSpecLabelsRestored"));
   };
-  // Mass Spectrum Reset: restore initial zoom, size, font scale, % mode, and m/z labels
+  // Mass Spectrum Reset: restore initial zoom, size, font scale, Counts mode, and m/z labels
   document.getElementById("btnResetSpecZoom").onclick = () => {
     pushUndo();
     state.specZoomX = null;
@@ -4712,15 +4702,14 @@ async function boot() {
     state.specWidth = null;
     state.specHeight = null;
     state.specFontScale = 1.0;
-    state.specRel = true;
+    state.specRel = false;
     state.specLabelOffsets = {};
     state.showSpecLabels = true;
     state.hiddenSpecLabels = [];
     const pair = document.getElementById("analyzeTopCharts");
     if (pair) pair.style.gridTemplateColumns = "";
     document.getElementById("btnSpecFontReset").textContent = "100%";
-    document.getElementById("btnSpecRel").className = "btn btn-sm btn-dark";
-    document.getElementById("btnSpecAbs").className = "btn btn-sm";
+    document.getElementById("btnSpecUnit").textContent = "Counts";
     renderSpectrum();
     renderChromatogram();
     toast(t("toastResetSpec"));
