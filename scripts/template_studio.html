@@ -80,6 +80,7 @@
   .btn-primary:hover { background: #1d4ed8; }
   .btn-teal { background: var(--teal); color: #fff; border-color: var(--teal); }
   .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber); }
+  .btn-indigo { background: #4f46e5; color: #fff; border-color: #4f46e5; }
   .btn-rose { background: var(--rose); color: #fff; border-color: var(--rose); }
   .btn-dark { background: #1e293b; color: #fff; border-color: #1e293b; }
   .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 5px; }
@@ -499,6 +500,7 @@
               <button class="btn btn-sm btn-dark drag-btn" data-tool="zoom" data-i18n="toolZoom"></button>
               <button class="btn btn-sm drag-btn" data-tool="spectrum" data-i18n="toolSpectrum"></button>
               <button class="btn btn-sm drag-btn" data-tool="background" data-i18n="toolBackground"></button>
+              <button class="btn btn-sm drag-btn" data-tool="analysis_range" data-i18n="toolAnalysisRange"></button>
 
               <!-- Unified Integration Dropdown -->
               <div class="dropdown" id="integrateDropdown">
@@ -522,6 +524,7 @@
               </div>
 
               <button class="btn btn-sm hidden" id="btnClearBg" style="background:#fef3c7;color:#92400e;border-color:#fcd34d;"></button>
+              <button class="btn btn-sm hidden" id="btnClearRange" style="background:#eef2ff;color:#3730a3;border-color:#c7d2fe;"></button>
             </div>
             <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);">
               <span id="chromModeHint" data-i18n="chromHint"></span>
@@ -564,17 +567,24 @@
             <span data-i18n="titlePeaks"></span>
             <span class="badge mono" id="peakCountBadge">0</span>
           </div>
-          <div id="autoPeakBar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11px;">
+          <div id="autoPeakBar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:11px;">
             <label style="display:flex;align-items:center;gap:6px;">
               <span data-i18n="lblProminence"></span>
               <input type="range" id="rngProm" min="0.5" max="15" step="0.5" value="2.0" style="width:80px;margin:0;" />
               <strong class="mono" id="lblProm">2.0%</strong>
             </label>
-            <label style="display:flex;align-items:center;gap:4px;">
-              <span data-i18n="lblStartRt"></span>
-              <input type="number" id="inRtMin" value="0.5" step="0.5" min="0" max="20" style="width:52px;padding:2px 5px;" class="mono" />
+            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+              <span data-i18n="lblAnalysisRange" style="font-weight:600;color:#475569;"></span>
+              <input type="number" id="inRtMin" value="0.5" step="0.1" min="0" max="60" style="width:54px;padding:2px 5px;" class="mono" />
+              <span>~</span>
+              <input type="number" id="inRtMax" value="" step="0.1" min="0" max="60" style="width:54px;padding:2px 5px;" class="mono" />
               <span>min.</span>
-            </label>
+              <label style="display:inline-flex;align-items:center;gap:3px;margin-left:4px;cursor:pointer;color:#475569;">
+                <input type="checkbox" id="chkCropRange" style="margin:0;cursor:pointer;" />
+                <span data-i18n="lblCropRange"></span>
+              </label>
+              <button class="btn btn-sm hidden" id="btnResetRangeInline" type="button" style="padding:1px 6px;color:#4f46e5;" title="Reset Analysis Range">✕</button>
+            </div>
           </div>
         </div>
         <div id="majorPurityPanel" class="purity-strip hidden"></div>
@@ -810,6 +820,7 @@ const I18N = {
     toolZoom: "줌",
     toolSpectrum: "MS 구간 선택",
     toolBackground: "배경 차감",
+    toolAnalysisRange: "분석 영역",
     btnIntegrate: "적분",
     btnIntegrateManual: "적분 · 수동",
     btnIntegrateRemove: "적분 · 선택 제거",
@@ -821,6 +832,7 @@ const I18N = {
     chromHint: "MS 구간 선택 모드에서 클릭/드래그 → 스펙트럼 · 더블클릭: 줌 초기화",
     hintManualPeak: "수동 적분 모드: 크로마토그램에서 구간을 드래그하면 기존 피크를 유지한 채 추가됩니다.",
     hintRemovePeak: "선택 제거 모드: 제거할 피크 영역을 클릭하거나 드래그하세요.",
+    hintAnalysisRange: "분석 영역 모드: 크로마토그램에서 분석할 구간을 드래그하세요 (앞뒤 노이즈 제외)",
     lblPeakOverlay: "피크 표기:",
     togglePeakShade: "피크 영역",
     togglePeakName: "피크 이름",
@@ -839,6 +851,12 @@ const I18N = {
     titlePeaks: "피크 적분 · UV 순도 (Area %)",
     lblProminence: "민감도:",
     lblStartRt: "시작 RT:",
+    lblAnalysisRange: "분석 영역:",
+    phRtMax: "끝",
+    lblCropRange: "구간만 보기",
+    rangePillPrefix: "분석 영역",
+    toastRangeSet: (a, b, n) => `분석 영역 설정: ${a}–${b} min. (${n}개 피크)`,
+    toastRangeCleared: "분석 영역을 전체 구간으로 초기화했습니다.",
     colPeak: "피크",
     colInclude: "포함",
     colMsPurity: "MS 균일도",
@@ -985,6 +1003,7 @@ const I18N = {
     toolZoom: "Zoom",
     toolSpectrum: "Select MS",
     toolBackground: "Subtract BG",
+    toolAnalysisRange: "Analysis Range",
     btnIntegrate: "Integrate",
     btnIntegrateManual: "Integrate · Add",
     btnIntegrateRemove: "Integrate · Remove",
@@ -996,6 +1015,7 @@ const I18N = {
     chromHint: "Use 'Select MS' to click/drag spectrum · Double-click: reset zoom",
     hintManualPeak: "Manual Integrate: drag a range on the chromatogram to add a peak (existing peaks stay).",
     hintRemovePeak: "Remove Selected: click or drag across integrated peak(s) to remove them.",
+    hintAnalysisRange: "Analysis Range: drag across the clean RT window to exclude messy front/tail.",
     lblPeakOverlay: "Peak Display:",
     togglePeakShade: "Peak Area",
     togglePeakName: "Peak Name",
@@ -1014,6 +1034,12 @@ const I18N = {
     titlePeaks: "Peak Integration · UV Purity (Area %)",
     lblProminence: "Prominence:",
     lblStartRt: "Start RT:",
+    lblAnalysisRange: "Range:",
+    phRtMax: "End",
+    lblCropRange: "Crop View",
+    rangePillPrefix: "Range",
+    toastRangeSet: (a, b, n) => `Analysis range set: ${a}–${b} min. (${n} peak${n === 1 ? "" : "s"})`,
+    toastRangeCleared: "Reset analysis range to full run.",
     colPeak: "Peak",
     colInclude: "Inc.",
     colMsPurity: "MS Purity",
@@ -1205,6 +1231,8 @@ const state = {
   clickedMz: null,
   prominencePct: 2.0,
   rtMin: 0.5,
+  rtMax: null,
+  cropAnalysisRange: false,
   peakRanges: [], // unified list: { id, label, rt_start, rt_end, source: "auto"|"manual" }
   excludedPeakIds: [],
   majorPeakId: null,
@@ -1242,6 +1270,7 @@ function applyLanguage(lang) {
   });
 
   document.getElementById("inEicMz").placeholder = t("phEicMz");
+  document.getElementById("inRtMax").placeholder = t("phRtMax");
   document.getElementById("eicEmptyHint").textContent = EDITION === "stable" ? t("eicEmptyHintStable") : t("eicEmptyHint");
   document.getElementById("inCompQuery").placeholder = t("phCompQuery");
   document.getElementById("inIsoRt").placeholder = t("phIsoRt");
@@ -1521,47 +1550,114 @@ function getMsSummaryAt(ms, rtTarget, delayMin) {
   const sorted = sc.slice().sort((a, b) => b[1] - a[1]);
   return { bp: +sorted[0][0].toFixed(2), top: sorted.slice(0, 3) };
 }
+function getRunRtBounds(run) {
+  let fullMin = 0, fullMax = 13;
+  if (run?.uv?.rt?.length) { fullMin = run.uv.rt[0]; fullMax = run.uv.rt[run.uv.rt.length - 1]; }
+  else if (run?.ms?.rt?.length) { fullMin = run.ms.rt[0]; fullMax = run.ms.rt[run.ms.rt.length - 1]; }
+  return { fullMin, fullMax };
+}
+
+function getEffectiveAnalysisRange(run) {
+  const { fullMin, fullMax } = getRunRtBounds(run);
+  let start = (state.rtMin !== null && !Number.isNaN(state.rtMin)) ? Math.max(fullMin, Math.min(fullMax, state.rtMin)) : fullMin;
+  let end = (state.rtMax !== null && !Number.isNaN(state.rtMax)) ? Math.max(fullMin, Math.min(fullMax, state.rtMax)) : fullMax;
+  if (end <= start + 0.05) {
+    if (state.rtMax !== null) start = Math.max(fullMin, end - 0.1);
+    else end = fullMax;
+    if (end <= start + 0.02) { start = fullMin; end = fullMax; }
+  }
+  const hasStartCut = start > fullMin + 1e-4 && (state.cropAnalysisRange || state.rtMax !== null || Math.abs(start - 0.5) > 1e-4);
+  const hasEndCut = state.rtMax !== null && end < fullMax - 1e-4;
+  return { fullMin, fullMax, start, end, isCustom: hasStartCut || hasEndCut };
+}
+
+function pickBestMsInRange(run, start, end) {
+  if (!run?.ms?.tic?.length) return null;
+  const aligned = run.ms.rt.map((x) => x - state.msDelayMin);
+  let mx = -1;
+  for (let i = 0; i < aligned.length; i++) {
+    if (aligned[i] >= start && aligned[i] <= end) {
+      if (mx < 0 || run.ms.tic[i] > run.ms.tic[mx]) mx = i;
+    }
+  }
+  if (mx < 0) {
+    mx = 0;
+    for (let i = 1; i < run.ms.tic.length; i++) if (run.ms.tic[i] > run.ms.tic[mx]) mx = i;
+  }
+  return { start: aligned[mx], end: null };
+}
+
+function syncAnalysisRangeInputs() {
+  const inMin = document.getElementById("inRtMin");
+  const inMax = document.getElementById("inRtMax");
+  const chkCrop = document.getElementById("chkCropRange");
+  const btnInline = document.getElementById("btnResetRangeInline");
+  const btnPill = document.getElementById("btnClearRange");
+  const run = getActiveRun();
+  const ar = getEffectiveAnalysisRange(run);
+
+  if (inMin) inMin.value = state.rtMin !== null && !Number.isNaN(state.rtMin) ? String(state.rtMin) : "";
+  if (inMax) inMax.value = state.rtMax !== null && !Number.isNaN(state.rtMax) ? String(state.rtMax) : "";
+  if (chkCrop) chkCrop.checked = !!state.cropAnalysisRange;
+  if (btnInline) btnInline.classList.toggle("hidden", !ar.isCustom);
+  if (btnPill) {
+    if (ar.isCustom) {
+      btnPill.textContent = `${t("rangePillPrefix")} ${ar.start.toFixed(2)}–${ar.end.toFixed(2)} min. ✕`;
+      btnPill.classList.remove("hidden");
+    } else {
+      btnPill.classList.add("hidden");
+    }
+  }
+}
+
 function detectPeaksUV(run) {
   if (!run?.uv) return [];
   const rt = run.uv.rt;
   const { y } = processSignal(run.uv.intensity, state.baselineCorrect, Math.max(state.smoothWindow, 7));
   const n = y.length; if (n < 5) return [];
+  const { start: effStart, end: effEnd } = getEffectiveAnalysisRange(run);
+
+  let iStart = 0, iEnd = n - 1;
+  for (let i = 0; i < n; i++) { if (rt[i] >= effStart) { iStart = i; break; } }
+  for (let i = n - 1; i >= 0; i--) { if (rt[i] <= effEnd) { iEnd = i; break; } }
+  if (iEnd - iStart < 4) return [];
+
   let yMin = Infinity, yMax = -Infinity;
-  for (let i = 0; i < n; i++) if (rt[i] >= state.rtMin) { if (y[i] < yMin) yMin = y[i]; if (y[i] > yMax) yMax = y[i]; }
+  for (let i = iStart; i <= iEnd; i++) { if (y[i] < yMin) yMin = y[i]; if (y[i] > yMax) yMax = y[i]; }
   const span = yMax - yMin; if (span <= 0) return [];
   const promThresh = span * (state.prominencePct / 100), minHeight = yMax * 0.01;
   const dt = rt.length > 1 ? (rt[rt.length - 1] - rt[0]) / (rt.length - 1) : 0.01;
   const minDist = Math.max(2, Math.round(0.08 / Math.max(dt, 1e-5)));
 
-  // Step 1: find local maxima and compute TRUE topographic prominence (immune to tiny slope noise)
+  // Step 1: find local maxima strictly inside [effStart, effEnd] with TRUE topographic prominence
   const cands = [];
-  for (let i = 2; i < n - 2; i++) {
-    if (rt[i] < state.rtMin) continue;
+  const loopLo = Math.max(2, iStart), loopHi = Math.min(n - 3, iEnd);
+  for (let i = loopLo; i <= loopHi; i++) {
     if (y[i] >= minHeight && y[i] >= y[i - 1] && y[i] > y[i + 1]) {
       let minL = y[i], minLIdx = i;
-      for (let j = i - 1; j >= 0; j--) {
+      for (let j = i - 1; j >= iStart; j--) {
         if (y[j] < minL) { minL = y[j]; minLIdx = j; }
         if (y[j] > y[i]) break;
       }
       let minR = y[i], minRIdx = i;
-      for (let j = i + 1; j < n; j++) {
+      for (let j = i + 1; j <= iEnd; j++) {
         if (y[j] < minR) { minR = y[j]; minRIdx = j; }
         if (y[j] > y[i]) break;
       }
       const prom = y[i] - Math.max(minL, minR);
       if (prom >= promThresh) {
-        // Walk from apex to true noise-tolerant peak feet
+        // Walk from apex to true noise-tolerant peak feet, clamped to [iStart, iEnd]
         const baseTol = Math.max(y[i] * 0.012, span * 0.002);
         const riseTol = Math.max(y[i] * 0.025, span * 0.004);
         let l = i, bestL = y[i], bestLIdx = i;
-        for (let j = i - 1; j >= Math.max(0, minLIdx); j--) {
+        for (let j = i - 1; j >= Math.max(iStart, minLIdx); j--) {
           if (y[j] < bestL) { bestL = y[j]; bestLIdx = j; }
           if (bestL <= baseTol) { l = bestLIdx; break; }
           if (y[j] - bestL > riseTol) { l = bestLIdx; break; }
           l = bestLIdx;
         }
         let r = i, bestR = y[i], bestRIdx = i;
-        for (let j = i + 1; j <= Math.min(n - 1, minRIdx); j++) {
+        for (let j = i + 1; j <= Math.min(iEnd, minRIdx); j++) {
           if (y[j] < bestR) { bestR = y[j]; bestRIdx = j; }
           if (bestR <= baseTol) { r = bestRIdx; break; }
           if (y[j] - bestR > riseTol) { r = bestRIdx; break; }
@@ -2086,10 +2182,12 @@ function renderChromatogram(dragBox = null) {
   const plotW = Math.max(80, w - padL - padR);
   const panelH = Math.max(36, (h - padT - padB - gap * (panels.length - 1)) / panels.length);
 
-  let fullMin = 0, fullMax = 13;
-  if (run.uv?.rt.length) { fullMin = run.uv.rt[0]; fullMax = run.uv.rt[run.uv.rt.length - 1]; }
-  else if (run.ms?.rt.length) { fullMin = run.ms.rt[0]; fullMax = run.ms.rt[run.ms.rt.length - 1]; }
-  const x0 = state.zoomX ? state.zoomX[0] : fullMin, x1 = state.zoomX ? state.zoomX[1] : fullMax;
+  const ar = getEffectiveAnalysisRange(run);
+  const fullMin = ar.fullMin, fullMax = ar.fullMax;
+  const cropped = ar.isCustom && state.cropAnalysisRange && state.dragTool !== "analysis_range";
+  const baseMin = cropped ? ar.start : fullMin;
+  const baseMax = cropped ? ar.end : fullMax;
+  const x0 = state.zoomX ? state.zoomX[0] : baseMin, x1 = state.zoomX ? state.zoomX[1] : baseMax;
   const xToPx = (x) => padL + (x - x0) / Math.max(1e-6, x1 - x0) * plotW;
   const pxToX = (px) => x0 + (px - padL) / plotW * (x1 - x0);
 
@@ -2100,6 +2198,22 @@ function renderChromatogram(dragBox = null) {
   const eicList = hasEIC ? state.eicTargets.map((et) => ({ ...et, ...extractEICJS(run.ms, et.mz, et.tolerance, state.msDelayMin, state.smoothWindow) })) : [];
 
   const fullTop = padT, fullBot = padT + panels.length * panelH + (panels.length - 1) * gap;
+
+  // Excluded front/tail cut-off shading when Analysis Range is set and full run is visible
+  if (ar.isCustom && !cropped) {
+    ctx.save();
+    ctx.fillStyle = "rgba(100, 116, 139, 0.13)";
+    const cutL = Math.max(padL, Math.min(padL + plotW, xToPx(ar.start)));
+    const cutR = Math.max(padL, Math.min(padL + plotW, xToPx(ar.end)));
+    if (cutL > padL + 1) ctx.fillRect(padL, fullTop, cutL - padL, fullBot - fullTop);
+    if (cutR < padL + plotW - 1) ctx.fillRect(cutR, fullTop, (padL + plotW) - cutR, fullBot - fullTop);
+    ctx.strokeStyle = "#4f46e5";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    if (ar.start > x0 && ar.start < x1) { ctx.beginPath(); ctx.moveTo(cutL, fullTop); ctx.lineTo(cutL, fullBot); ctx.stroke(); }
+    if (ar.end > x0 && ar.end < x1) { ctx.beginPath(); ctx.moveTo(cutR, fullTop); ctx.lineTo(cutR, fullBot); ctx.stroke(); }
+    ctx.restore();
+  }
 
   // Background subtraction region highlight (only when explicitly set)
   if (state.bgRange) {
@@ -2354,14 +2468,19 @@ function renderChromatogram(dragBox = null) {
     } else {
       const col = state.dragTool === "background"
         ? "rgba(217,119,6,0.2)"
-        : state.dragTool === "manual_peak"
-          ? "rgba(37,99,235,0.2)"
-          : state.dragTool === "remove_peak"
-            ? "rgba(225,29,72,0.2)"
-            : "rgba(13,148,136,0.2)";
+        : state.dragTool === "analysis_range"
+          ? "rgba(79,70,229,0.16)"
+          : state.dragTool === "manual_peak"
+            ? "rgba(37,99,235,0.2)"
+            : state.dragTool === "remove_peak"
+              ? "rgba(225,29,72,0.2)"
+              : "rgba(13,148,136,0.2)";
       ctx.fillStyle = col; ctx.fillRect(ax, fullTop, bx - ax, fullBot - fullTop);
-      ctx.strokeStyle = state.dragTool === "remove_peak" ? "#e11d48" : "#334155";
-      ctx.lineWidth = 1; ctx.strokeRect(ax, fullTop, bx - ax, fullBot - fullTop);
+      ctx.strokeStyle = state.dragTool === "remove_peak" ? "#e11d48" : (state.dragTool === "analysis_range" ? "#4f46e5" : "#334155");
+      ctx.lineWidth = state.dragTool === "analysis_range" ? 1.4 : 1;
+      if (state.dragTool === "analysis_range") ctx.setLineDash([4, 2]);
+      ctx.strokeRect(ax, fullTop, bx - ax, fullBot - fullTop);
+      ctx.setLineDash([]);
     }
   }
   lastChromGeom = { padL, plotW, padT, fullBot, x0, x1, pxToX, xToPx, run, uvProc, msRt, ticProc, eicList, panelGeoms };
@@ -3058,7 +3177,7 @@ function syncToolButtons() {
   document.querySelectorAll(".drag-btn").forEach((x) => {
     const active = x.dataset.tool === state.dragTool;
     x.className = "btn btn-sm drag-btn" + (active
-      ? (state.dragTool === "zoom" ? " btn-dark" : state.dragTool === "spectrum" ? " btn-teal" : " btn-amber")
+      ? (state.dragTool === "zoom" ? " btn-dark" : state.dragTool === "spectrum" ? " btn-teal" : state.dragTool === "analysis_range" ? " btn-indigo" : " btn-amber")
       : "");
   });
   const intBtn = document.getElementById("btnIntegrateMenu");
@@ -3073,6 +3192,10 @@ function syncToolButtons() {
       intBtn.className = "btn btn-sm btn-rose";
       intLbl.textContent = t("btnIntegrateRemove");
       if (hintEl) hintEl.textContent = t("hintRemovePeak");
+    } else if (state.dragTool === "analysis_range") {
+      intBtn.className = "btn btn-sm";
+      intLbl.textContent = t("btnIntegrate");
+      if (hintEl) hintEl.textContent = t("hintAnalysisRange");
     } else {
       intBtn.className = "btn btn-sm";
       intLbl.textContent = t("btnIntegrate");
@@ -3082,8 +3205,14 @@ function syncToolButtons() {
 }
 
 function setDragTool(tool) {
+  const prev = state.dragTool;
   state.dragTool = tool;
   syncToolButtons();
+  // Switching into or out of analysis_range reveals/re-crops the full run immediately
+  if (prev === "analysis_range" || tool === "analysis_range") {
+    if (tool === "analysis_range") { state.zoomX = null; state.zoomY = {}; }
+    renderChromatogram();
+  }
 }
 
 // === UNDO HISTORY (Ctrl+Z) ===
@@ -3103,6 +3232,9 @@ function captureUndoSnapshot() {
     baselineCorrect: state.baselineCorrect,
     msDelayMin: state.msDelayMin,
     smoothWindow: state.smoothWindow,
+    rtMin: state.rtMin,
+    rtMax: state.rtMax,
+    cropAnalysisRange: state.cropAnalysisRange,
     zoomX: state.zoomX, zoomY: state.zoomY,
     specZoomX: state.specZoomX, specZoomY: state.specZoomY,
     selectedRT: state.selectedRT,
@@ -3142,6 +3274,9 @@ function undoLastAction() {
   state.baselineCorrect = s.baselineCorrect;
   state.msDelayMin = s.msDelayMin;
   state.smoothWindow = s.smoothWindow;
+  state.rtMin = s.rtMin !== undefined ? s.rtMin : 0.5;
+  state.rtMax = s.rtMax !== undefined ? s.rtMax : null;
+  state.cropAnalysisRange = !!s.cropAnalysisRange;
   state.zoomX = s.zoomX; state.zoomY = s.zoomY || {};
   state.specZoomX = s.specZoomX; state.specZoomY = s.specZoomY;
   state.selectedRT = s.selectedRT;
@@ -3192,6 +3327,7 @@ function refreshAll() {
   renderBanner();
   syncPeakToggleBtns();
   syncToolButtons();
+  syncAnalysisRangeInputs();
   const bgBtn = document.getElementById("btnClearBg");
   if (state.bgRange) {
     bgBtn.textContent = `BG ${state.bgRange.start.toFixed(2)}–${state.bgRange.end.toFixed(2)} min. ✕`;
@@ -3218,8 +3354,8 @@ window.selectRun = (id) => {
   const run = getActiveRun();
   state.peakRanges = run ? detectPeaksUV(run) : [];
   if (run?.ms?.tic.length) {
-    let mx = 0; for (let i = 1; i < run.ms.tic.length; i++) if (run.ms.tic[i] > run.ms.tic[mx]) mx = i;
-    state.selectedRT = { start: run.ms.rt[mx] - state.msDelayMin, end: null };
+    const ar = getEffectiveAnalysisRange(run);
+    state.selectedRT = ar.isCustom ? pickBestMsInRange(run, ar.start, ar.end) : pickBestMsInRange(run, ar.fullMin, ar.fullMax);
   } else state.selectedRT = null;
   refreshAll();
 };
@@ -3581,6 +3717,28 @@ function initCanvasInteractions() {
           state.bgRange = { start: a, end: b };
           refreshAll();
           toast(t("toastBgSet")(a.toFixed(2), b.toFixed(2)));
+        } else if (state.dragTool === "analysis_range") {
+          pushUndo();
+          state.rtMin = +a.toFixed(2);
+          state.rtMax = +b.toFixed(2);
+          state.cropAnalysisRange = true;
+          state.zoomX = null;
+          state.zoomY = {};
+          state.dragTool = "zoom";
+          const run = getActiveRun();
+          state.peakRanges = run ? detectPeaksUV(run) : [];
+          state.excludedPeakIds = [];
+          state.majorPeakId = null;
+          if (run?.ms?.tic?.length) {
+            const curT = state.selectedRT ? state.selectedRT.start : null;
+            if (curT === null || curT < state.rtMin || curT > state.rtMax) {
+              state.selectedRT = pickBestMsInRange(run, state.rtMin, state.rtMax);
+              state.specLabelOffsets = {};
+              state.hiddenSpecLabels = [];
+            }
+          }
+          refreshAll();
+          toast(t("toastRangeSet")(state.rtMin.toFixed(2), state.rtMax.toFixed(2), state.peakRanges.length));
         } else if (state.dragTool === "manual_peak") {
           // APPEND new manual peak range while keeping all existing auto/manual peaks!
           pushUndo();
@@ -3852,6 +4010,8 @@ function exportReportHTML() {
   const imgUrl = canvasToPngDataUrl(document.getElementById("chromCanvas"));
   const specUrl = canvasToPngDataUrl(document.getElementById("specCanvas"));
   const m = run.metadata;
+  const ar = getEffectiveAnalysisRange(run);
+  const arMeta = ar.isCustom ? ` | Analysis Range: ${ar.start.toFixed(2)}–${ar.end.toFixed(2)} min.` : "";
   const purityBlock = lastPuritySummary?.majorPeak
     ? `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px 16px;background:#f8fafc;margin:12px 0;">
         <strong>Major Peak Purity Summary:</strong>
@@ -3864,7 +4024,7 @@ function exportReportHTML() {
   const html = `<!DOCTYPE html><html lang="${state.lang}"><head><meta charset="utf-8"><title>MolPly-LCMS Report — ${m.sample_name}</title>
   <style>body{font-family:-apple-system,sans-serif;max-width:920px;margin:24px auto;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px 10px;text-align:left}th{background:#f1f5f9}img{max-width:100%;border:1px solid #e2e8f0;border-radius:8px;margin:8px 0}</style></head>
   <body><h1>MolPly-LCMS Analytical Report: ${m.sample_name}</h1>
-  <p style="color:#64748b">Instrument: ${m.instrument} | Method: ${m.method_name} | Acquired: ${m.acquired_at} | Solvents: ${m.solvent_a} / ${m.solvent_b} (${m.flow_ml_min} mL/min)</p>
+  <p style="color:#64748b">Instrument: ${m.instrument} | Method: ${m.method_name} | Acquired: ${m.acquired_at} | Solvents: ${m.solvent_a} / ${m.solvent_b} (${m.flow_ml_min} mL/min)${arMeta}</p>
   ${purityBlock}
   <h2>Chromatogram</h2><img src="${imgUrl}" />
   <h2>Mass Spectrum</h2><img src="${specUrl}" />
@@ -4201,9 +4361,11 @@ async function boot() {
   document.querySelectorAll(".drag-btn").forEach((b) => {
     b.onclick = () => setDragTool(b.dataset.tool);
   });
-  // Chromatogram Reset: restore initial zoom, size, font scale, dragged peak labels, display toggles, and BG
+  // Chromatogram Reset: restore initial zoom, size, font scale, dragged peak labels, display toggles, BG, and analysis range
   document.getElementById("btnResetZoom").onclick = () => {
     pushUndo();
+    const run = getActiveRun();
+    const hadRange = getEffectiveAnalysisRange(run).isCustom;
     state.zoomX = null;
     state.zoomY = {};
     state.chromWidth = null;
@@ -4214,8 +4376,17 @@ async function boot() {
     state.showPeakRt = true;
     state.showPeakPct = false;
     state.bgRange = null;
-    const run = getActiveRun();
-    if (run) delete state.chromLabelOffsets[run.run_id];
+    state.rtMin = 0.5;
+    state.rtMax = null;
+    state.cropAnalysisRange = false;
+    if (run) {
+      delete state.chromLabelOffsets[run.run_id];
+      if (hadRange) {
+        state.peakRanges = detectPeaksUV(run);
+        state.excludedPeakIds = [];
+        state.majorPeakId = null;
+      }
+    }
     const pair = document.getElementById("analyzeTopCharts");
     if (pair) pair.style.gridTemplateColumns = "";
     document.getElementById("btnChromFontReset").textContent = "100%";
@@ -4223,6 +4394,74 @@ async function boot() {
     toast(t("toastResetChrom"));
   };
   document.getElementById("btnClearBg").onclick = () => { pushUndo(); state.bgRange = null; refreshAll(); };
+
+  const clearAnalysisRange = () => {
+    pushUndo();
+    state.rtMin = 0.5;
+    state.rtMax = null;
+    state.cropAnalysisRange = false;
+    state.zoomX = null;
+    state.zoomY = {};
+    if (state.dragTool === "analysis_range") state.dragTool = "zoom";
+    const run = getActiveRun();
+    state.peakRanges = run ? detectPeaksUV(run) : [];
+    state.excludedPeakIds = [];
+    state.majorPeakId = null;
+    refreshAll();
+    toast(t("toastRangeCleared"));
+  };
+  document.getElementById("btnClearRange").onclick = clearAnalysisRange;
+  document.getElementById("btnResetRangeInline").onclick = clearAnalysisRange;
+
+  const applyRangeInputs = () => {
+    pushUndo();
+    const run = getActiveRun();
+    const { fullMax } = getRunRtBounds(run);
+    const rawMin = document.getElementById("inRtMin").value.trim();
+    const rawMax = document.getElementById("inRtMax").value.trim();
+    let vMin = rawMin === "" ? 0 : Math.max(0, parseFloat(rawMin));
+    let vMax = rawMax === "" ? null : Math.max(0, parseFloat(rawMax));
+    if (Number.isNaN(vMin)) vMin = 0;
+    if (vMax !== null && Number.isNaN(vMax)) vMax = null;
+    if (vMax !== null && vMax <= vMin + 0.05) {
+      const tmp = vMin; vMin = Math.max(0, vMax); vMax = Math.max(vMin + 0.1, tmp);
+    }
+    const wasCustom = getEffectiveAnalysisRange(run).isCustom;
+    state.rtMin = +vMin.toFixed(2);
+    state.rtMax = vMax !== null ? +Math.min(fullMax, vMax).toFixed(2) : null;
+    const nowCustom = getEffectiveAnalysisRange(run).isCustom;
+    if (!wasCustom && nowCustom) state.cropAnalysisRange = true;
+    if (!nowCustom) state.cropAnalysisRange = false;
+    state.zoomX = null;
+    state.zoomY = {};
+    state.peakRanges = run ? detectPeaksUV(run) : [];
+    state.excludedPeakIds = [];
+    state.majorPeakId = null;
+    if (run?.ms?.tic?.length && nowCustom) {
+      const ar = getEffectiveAnalysisRange(run);
+      const curT = state.selectedRT ? state.selectedRT.start : null;
+      if (curT === null || curT < ar.start || curT > ar.end) {
+        state.selectedRT = pickBestMsInRange(run, ar.start, ar.end);
+        state.specLabelOffsets = {};
+        state.hiddenSpecLabels = [];
+      }
+    }
+    refreshAll();
+    if (nowCustom) {
+      const ar = getEffectiveAnalysisRange(run);
+      toast(t("toastRangeSet")(ar.start.toFixed(2), ar.end.toFixed(2), state.peakRanges.length));
+    }
+  };
+  document.getElementById("chkCropRange").onchange = (e) => {
+    pushUndo();
+    state.cropAnalysisRange = e.target.checked;
+    state.zoomX = null;
+    state.zoomY = {};
+    if (state.cropAnalysisRange && state.dragTool === "analysis_range") state.dragTool = "zoom";
+    syncToolButtons();
+    syncAnalysisRangeInputs();
+    renderChromatogram();
+  };
 
   document.getElementById("btnSpecRel").onclick = () => {
     if (state.specRel && !state.specZoomY) return;
@@ -4280,10 +4519,10 @@ async function boot() {
     document.getElementById("lblProm").textContent = state.prominencePct.toFixed(1) + "%";
     runAutoIntegrate(false, false);
   };
-  document.getElementById("inRtMin").onchange = (e) => {
-    state.rtMin = +e.target.value || 0;
-    runAutoIntegrate(false, true);
-  };
+  document.getElementById("inRtMin").onchange = applyRangeInputs;
+  document.getElementById("inRtMax").onchange = applyRangeInputs;
+  document.getElementById("inRtMin").onkeydown = (e) => { if (e.key === "Enter") e.target.blur(); };
+  document.getElementById("inRtMax").onkeydown = (e) => { if (e.key === "Enter") e.target.blur(); };
 
   document.getElementById("btnCompAnalyze").onclick = () => runCompoundAnalysis();
   document.getElementById("inCompQuery").onkeydown = (e) => { if (e.key === "Enter") runCompoundAnalysis(); };
