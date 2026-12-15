@@ -159,6 +159,7 @@ def build_synthetic_demo_runs() -> List[Dict[str, Any]]:
 
         runs.append({
             "run_id": cfg["run_id"],
+            "is_demo": True,
             "metadata": {
                 "sample_name": cfg["sample_name"],
                 "folder_name": f"{cfg['sample_name']}.D",

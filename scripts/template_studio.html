@@ -638,7 +638,7 @@
           </div>
           <div>
             <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompName"></div>
-            <input type="text" id="inCompName" value="Target Compound" style="width:100%;" />
+            <input type="text" id="inCompName" value="" style="width:100%;" />
           </div>
           <div>
             <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompQuery"></div>
@@ -1283,6 +1283,34 @@ let lastPuritySummary = null;
 let lastChromLabels = [];
 let lastSpecLabels = [];
 
+function isDemoRun(run) {
+  return !!(run && (run.is_demo || String(run.run_id || "").startsWith("demo_") || run.metadata?.operator === "DEMO"));
+}
+
+function isDemoPresetValue(name, query) {
+  return BUILD_PRESETS.some((p) => p.name === name && p.query === query);
+}
+
+function syncTargetCardForRun(run, clearIfDemo = false) {
+  const demo = isDemoRun(run);
+  const pBar = document.getElementById("compPresetsBar");
+  if (pBar) pBar.classList.toggle("hidden", !demo);
+  if (!demo && clearIfDemo) {
+    const selType = document.getElementById("selCompType");
+    const inName = document.getElementById("inCompName");
+    const inQuery = document.getElementById("inCompQuery");
+    if (selType) selType.value = "";
+    if (inName) inName.value = "";
+    if (inQuery) inQuery.value = "";
+    state.compResult = null;
+    state.isoResult = null;
+    const resEl = document.getElementById("compResults");
+    if (resEl) resEl.classList.add("hidden");
+    const errEl = document.getElementById("compErr");
+    if (errEl) errEl.classList.add("hidden");
+  }
+}
+
 // === APPLY LANGUAGE ===
 function applyLanguage(lang) {
   state.lang = lang;
@@ -1310,6 +1338,7 @@ function applyLanguage(lang) {
     BUILD_PRESETS.map((p, idx) =>
       `<button class="btn btn-sm" onclick="applyPreset(${idx})">${lang === "en" ? p.btnEn : p.btnKo}</button>`
     ).join("");
+  pBar.classList.toggle("hidden", !isDemoRun(getActiveRun()));
 
   if (state.compResult) {
     renderCompoundResults();
@@ -3465,6 +3494,8 @@ function refreshAll() {
 
 // === ACTIONS ===
 window.selectRun = (id) => {
+  const prevRun = getActiveRun();
+  const prevWasDemo = isDemoRun(prevRun);
   if (state.activeRunId && state.activeRunId !== id) pushUndo();
   state.activeRunId = id;
   state.zoomX = null; state.zoomY = {}; state.specZoomX = null; state.specZoomY = null;
@@ -3474,6 +3505,9 @@ window.selectRun = (id) => {
   state.excludedPeakIds = [];
   state.majorPeakId = null;
   const run = getActiveRun();
+  const curName = document.getElementById("inCompName")?.value || "";
+  const curQuery = document.getElementById("inCompQuery")?.value || "";
+  syncTargetCardForRun(run, prevWasDemo || isDemoPresetValue(curName, curQuery));
   state.peakRanges = run ? detectPeaksUV(run) : [];
   if (run?.ms?.tic.length) {
     const ar = getEffectiveAnalysisRange(run);
@@ -4448,6 +4482,7 @@ async function handleUploadFiles(fileList) {
     if (!newRuns.length) throw new Error(t("errNoValidD"));
     state.runs.push(...newRuns);
     newRuns.forEach((r) => state.compareIds.push(r.run_id));
+    syncTargetCardForRun(newRuns[0], true);
     window.selectRun(newRuns[0].run_id);
     toast(t("toastUploaded")(newRuns.length));
   } catch (err) { toast(err.message || "Parse error", true); }
@@ -4773,11 +4808,6 @@ async function boot() {
   };
   document.getElementById("btnToggleAcq").onclick = () => document.getElementById("rawAcqPre").classList.toggle("hidden");
 
-  if (BUILD_PRESETS[0]) {
-    document.getElementById("inCompName").value = BUILD_PRESETS[0].name;
-    document.getElementById("inCompQuery").value = BUILD_PRESETS[0].query;
-  }
-
   initCanvasInteractions();
   window.addEventListener("resize", () => refreshAll());
   applyLanguage(state.lang);
@@ -4786,7 +4816,16 @@ async function boot() {
     const pre = await gunzipBase64(PRELOADED_DATA_B64);
     state.runs = pre;
     state.compareIds = pre.map((r) => r.run_id);
-    if (pre.length) window.selectRun(pre[0].run_id);
+    if (pre.length) {
+      if (isDemoRun(pre[0]) && BUILD_PRESETS[0]) {
+        document.getElementById("inCompName").value = BUILD_PRESETS[0].name;
+        document.getElementById("inCompQuery").value = BUILD_PRESETS[0].query;
+      } else {
+        document.getElementById("inCompName").value = "";
+        document.getElementById("inCompQuery").value = "";
+      }
+      window.selectRun(pre[0].run_id);
+    }
   }
 }
 
