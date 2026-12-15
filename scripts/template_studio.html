@@ -79,10 +79,15 @@
   .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
   .btn-primary:hover { background: #1d4ed8; }
   .btn-teal { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .btn-teal:hover { background: #0f766e; border-color: #0f766e; color: #fff; }
   .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber); }
+  .btn-amber:hover { background: #b45309; border-color: #b45309; color: #fff; }
   .btn-indigo { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+  .btn-indigo:hover { background: #4338ca; border-color: #4338ca; color: #fff; }
   .btn-rose { background: var(--rose); color: #fff; border-color: var(--rose); }
+  .btn-rose:hover { background: #be123c; border-color: #be123c; color: #fff; }
   .btn-dark { background: #1e293b; color: #fff; border-color: #1e293b; }
+  .btn-dark:hover { background: #0f172a; border-color: #0f172a; color: #fff; }
   .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 5px; }
   .btn-toggle-on { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
 
@@ -497,7 +502,17 @@
             <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
               <span style="font-size:11.5px;font-weight:700;color:#334155;margin-right:2px;" data-i18n="lblDragTool"></span>
               <button class="btn btn-sm" id="btnResetZoom" data-i18n="btnResetZoom"></button>
-              <button class="btn btn-sm btn-dark drag-btn" data-tool="zoom" data-i18n="toolZoom"></button>
+              <!-- Zoom Hover Dropdown -->
+              <div class="dropdown" id="zoomDropdown">
+                <button class="btn btn-sm btn-dark drag-btn" id="btnZoomMenu" data-tool="zoom" type="button">
+                  <span data-i18n="toolZoom"></span> <span style="font-size:10px;opacity:0.75;">▾</span>
+                </button>
+                <div class="dropdown-menu dropdown-left hidden" id="zoomMenuList" style="min-width:142px;">
+                  <button class="dropdown-item" id="btnZoomOutFull" type="button">
+                    <span data-i18n="menuZoomOutFull"></span>
+                  </button>
+                </div>
+              </div>
               <button class="btn btn-sm drag-btn" data-tool="spectrum" data-i18n="toolSpectrum"></button>
               <button class="btn btn-sm drag-btn" data-tool="background" data-i18n="toolBackground"></button>
               <button class="btn btn-sm drag-btn" data-tool="analysis_range" data-i18n="toolAnalysisRange"></button>
@@ -828,6 +843,7 @@ const I18N = {
     privacyNote: "🔒 100% 브라우저 로컬 처리 — 업로드한 LC-MS 데이터는 어떤 서버로도 전송되지 않습니다.",
     lblDragTool: "동작 모드:",
     toolZoom: "줌",
+    menuZoomOutFull: "줌 아웃 (전체)",
     toolSpectrum: "MS 구간 선택",
     toolBackground: "배경 차감",
     toolAnalysisRange: "분석 영역",
@@ -1011,6 +1027,7 @@ const I18N = {
     privacyNote: "🔒 100% Local in Browser — Your LC-MS data never leaves your computer.",
     lblDragTool: "Tool:",
     toolZoom: "Zoom",
+    menuZoomOutFull: "Zoom Out (Full)",
     toolSpectrum: "Select MS",
     toolBackground: "Subtract BG",
     toolAnalysisRange: "Analysis Range",
@@ -2228,11 +2245,6 @@ function renderChromatogram(dragBox = null) {
       ctx.setLineDash(active ? [] : [4, 3]);
       ctx.beginPath(); ctx.moveTo(px, fullTop); ctx.lineTo(px, fullBot); ctx.stroke();
       ctx.setLineDash([]);
-      // Subtle top grab handle tick (stronger when hovered/dragged)
-      const pillW = active ? 8 : 5, pillH = active ? 18 : 12;
-      const midY = fullTop + Math.min(28, panelH * 0.25);
-      ctx.fillStyle = active ? "#4338ca" : "#6366f1";
-      ctx.fillRect(px - pillW / 2, midY - pillH / 2, pillW, pillH);
       if (state.draggingRangeEdge === side) {
         const tag = `${rtVal.toFixed(2)} min.`;
         ctx.font = "700 10px ui-monospace, monospace";
@@ -4471,10 +4483,20 @@ async function boot() {
   // Dropdowns (Upload, Export, Integrate) - hover & flyout
   wireDropdown("btnUploadMenu", "uploadMenuList");
   wireDropdown("btnExportMenu", "exportMenuList");
+  wireDropdown("btnZoomMenu", "zoomMenuList");
   wireDropdown("btnIntegrateMenu", "integrateMenuList");
   window.addEventListener("click", () => {
     document.querySelectorAll(".dropdown-menu").forEach((m) => m.classList.add("hidden"));
   });
+
+  document.getElementById("btnZoomOutFull").onclick = () => {
+    if (state.zoomX || Object.keys(state.zoomY).length) {
+      pushUndo();
+      state.zoomX = null;
+      state.zoomY = {};
+      renderChromatogram();
+    }
+  };
 
   document.getElementById("btnIntAuto").onclick = () => {
     if (state.dragTool === "remove_peak") setDragTool("zoom");
