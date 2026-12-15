@@ -355,7 +355,7 @@
     </div>
     <nav class="tabs" id="navTabs">
       <button class="tab-btn active" data-tab="analyze" data-i18n="tabAnalyze"></button>
-      <button class="tab-btn exp-only" data-tab="compare" data-i18n="tabCompare"></button>
+      <button class="tab-btn" data-tab="compare" data-i18n="tabCompare"></button>
       <button class="tab-btn" data-tab="method" data-i18n="tabMethod"></button>
     </nav>
   </div>
@@ -733,7 +733,7 @@
     </section>
 
     <!-- TAB 3: COMPARE & REACTION -->
-    <section id="tab-compare" class="hidden exp-only" style="display:flex;flex-direction:column;gap:14px;">
+    <section id="tab-compare" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
       <div class="card">
         <div class="card-body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -767,7 +767,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card exp-only" id="reactionMonCard">
         <div class="card-head">
           <div>
             <div class="card-title" data-i18n="titleReaction"></div>
@@ -1072,7 +1072,7 @@ const I18N = {
     hintRemovePeak: "Remove Selected: click or drag across integrated peak(s) to remove them.",
     hintAnalysisRange: "Analysis Range: drag across the clean RT window to exclude messy front/tail.",
     lblPeakOverlay: "Peak Display:",
-    togglePeakShade: "Peak Area",
+    togglePeakShade: "Peak Region",
     togglePeakName: "Peak Name",
     togglePeakRt: "RT (min.)",
     togglePeakPct: "% Label",
@@ -2438,12 +2438,28 @@ function renderChromatogram(dragBox = null) {
         if (labeled.every((r) => Math.abs(r - p.rt) > (x1 - x0) * 0.055)) { labeled.push(p.rt); allowed.add(p.peak_no); }
       });
       if (state.showPeakShade) {
+        const regionPalette = [
+          { fill: "rgba(37, 99, 235, 0.14)",  edge: "rgba(37, 99, 235, 0.42)" },  // Blue
+          { fill: "rgba(245, 158, 11, 0.17)", edge: "rgba(217, 119, 6, 0.46)" },  // Amber
+          { fill: "rgba(13, 148, 136, 0.15)", edge: "rgba(13, 148, 136, 0.44)" }, // Teal
+          { fill: "rgba(225, 29, 72, 0.13)",  edge: "rgba(225, 29, 72, 0.40)" },  // Rose
+          { fill: "rgba(124, 58, 237, 0.13)", edge: "rgba(124, 58, 237, 0.40)" }, // Violet
+          { fill: "rgba(16, 185, 129, 0.16)", edge: "rgba(5, 150, 105, 0.44)" },  // Emerald
+        ];
+        const sortedRegions = [...lastPeaks].sort((a, b) => a.rt_start - b.rt_start || a.rt - b.rt);
         ctx.save(); ctx.beginPath(); ctx.rect(padL, top, plotW, panelH); ctx.clip();
-        for (const p of lastPeaks) {
+        sortedRegions.forEach((p, idx) => {
           const px0 = xToPx(p.rt_start), px1 = xToPx(p.rt_end);
-          ctx.fillStyle = "rgba(37, 99, 235, 0.09)";
+          const pal = regionPalette[idx % regionPalette.length];
+          ctx.fillStyle = pal.fill;
           ctx.fillRect(px0, top, px1 - px0, panelH);
-        }
+          ctx.strokeStyle = pal.edge;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(px0, top); ctx.lineTo(px0, top + panelH);
+          ctx.moveTo(px1, top); ctx.lineTo(px1, top + panelH);
+          ctx.stroke();
+        });
         ctx.restore();
       }
       if (state.showBL && state.baselineCorrect) drawSeries(run.uv.rt, uvProc.bl, yMin, yMax, top, panelH, "#94a3b8", 1, null, [3, 3]);
@@ -3178,9 +3194,11 @@ function renderCompareTab() {
         }).join("")
       : `<span style="font-size:12px;color:#94a3b8;">${emptyMsg}</span>`);
 
-  document.getElementById("rpChips").innerHTML = state.reactionPeaks.map((rp) =>
-    `<span class="chip mono" style="background:#f1f5f9;"><strong>${rp.label}</strong> (${rp.rt_start.toFixed(2)}–${rp.rt_end.toFixed(2)} min.) <button class="chip-x" onclick="deleteRp('${rp.id}')">✕</button></span>`
-  ).join("");
+  if (EDITION !== "stable") {
+    document.getElementById("rpChips").innerHTML = state.reactionPeaks.map((rp) =>
+      `<span class="chip mono" style="background:#f1f5f9;"><strong>${rp.label}</strong> (${rp.rt_start.toFixed(2)}–${rp.rt_end.toFixed(2)} min.) <button class="chip-x" onclick="deleteRp('${rp.id}')">✕</button></span>`
+    ).join("");
+  }
 
   const activeRuns = folderRuns.filter((r) => state.compareIds.includes(r.run_id));
   const canvas = document.getElementById("cmpCanvas");
@@ -3213,13 +3231,15 @@ function renderCompareTab() {
   const yMax = state.cmpMode === "stacked" ? stepOff * traces.length : rawMax * 1.12;
   const xToPx = (x) => padL + (x - x0) / (x1 - x0) * plotW;
 
-  state.reactionPeaks.forEach((rp, idx) => {
-    const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
-    ctx.fillStyle = idx % 2 === 0 ? "rgba(37,99,235,0.08)" : "rgba(16,185,129,0.10)";
-    ctx.fillRect(a, padT, b - a, plotH);
-    ctx.fillStyle = "#334155"; ctx.font = "600 10px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(rp.label, (a + b) / 2, padT + (idx % 2 === 0 ? 12 : 26));
-  });
+  if (EDITION !== "stable") {
+    state.reactionPeaks.forEach((rp, idx) => {
+      const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
+      ctx.fillStyle = idx % 2 === 0 ? "rgba(37,99,235,0.08)" : "rgba(16,185,129,0.10)";
+      ctx.fillRect(a, padT, b - a, plotH);
+      ctx.fillStyle = "#334155"; ctx.font = "600 10px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(rp.label, (a + b) / 2, padT + (idx % 2 === 0 ? 12 : 26));
+    });
+  }
 
   ctx.strokeStyle = "#f1f5f9";
   for (const yt of niceTicks(0, yMax, 5)) {
@@ -3252,21 +3272,23 @@ function renderCompareTab() {
     lx += ctx.measureText(tr.run.metadata.sample_name).width + 28;
   });
 
-  const head = `<thead><tr><th>${t("colSample")}</th><th>${t("colAcquired")}</th>${state.reactionPeaks.map((rp) => `<th>${rp.label} (${rp.rt_start}–${rp.rt_end} min.)</th>`).join("")}<th style="text-align:right;">${t("colTotalArea")}</th></tr></thead>`;
-  const rows = activeRuns.map((run) => {
-    const peaks = integrateManual(run, state.reactionPeaks);
-    const tot = peaks.reduce((s, p) => s + p.area, 0);
-    return `<tr>
-      <td><strong>${run.metadata.sample_name}</strong></td>
-      <td style="color:var(--muted);">${run.metadata.acquired_at || "-"}</td>
-      ${state.reactionPeaks.map((rp) => {
-        const m = peaks.find((p) => p.label === rp.label);
-        return m ? `<td class="mono"><strong style="color:var(--blue);">${m.area_pct.toFixed(1)}%</strong> <span style="font-size:10.5px;color:#64748b;">(Area ${m.area.toFixed(1)}${m.base_peak_mz ? `, m/z ${m.base_peak_mz.toFixed(1)}` : ""})</span></td>` : `<td style="color:#cbd5e1;">0.0%</td>`;
-      }).join("")}
-      <td class="mono" style="text-align:right;">${tot.toFixed(1)}</td>
-    </tr>`;
-  }).join("");
-  tbl.innerHTML = head + `<tbody class="num">${rows}</tbody>`;
+  if (EDITION !== "stable" && tbl) {
+    const head = `<thead><tr><th>${t("colSample")}</th><th>${t("colAcquired")}</th>${state.reactionPeaks.map((rp) => `<th>${rp.label} (${rp.rt_start}–${rp.rt_end} min.)</th>`).join("")}<th style="text-align:right;">${t("colTotalArea")}</th></tr></thead>`;
+    const rows = activeRuns.map((run) => {
+      const peaks = integrateManual(run, state.reactionPeaks);
+      const tot = peaks.reduce((s, p) => s + p.area, 0);
+      return `<tr>
+        <td><strong>${run.metadata.sample_name}</strong></td>
+        <td style="color:var(--muted);">${run.metadata.acquired_at || "-"}</td>
+        ${state.reactionPeaks.map((rp) => {
+          const m = peaks.find((p) => p.label === rp.label);
+          return m ? `<td class="mono"><strong style="color:var(--blue);">${m.area_pct.toFixed(1)}%</strong> <span style="font-size:10.5px;color:#64748b;">(Area ${m.area.toFixed(1)}${m.base_peak_mz ? `, m/z ${m.base_peak_mz.toFixed(1)}` : ""})</span></td>` : `<td style="color:#cbd5e1;">0.0%</td>`;
+        }).join("")}
+        <td class="mono" style="text-align:right;">${tot.toFixed(1)}</td>
+      </tr>`;
+    }).join("");
+    tbl.innerHTML = head + `<tbody class="num">${rows}</tbody>`;
+  }
 }
 
 // === RENDER METHOD TAB ===
@@ -3690,7 +3712,6 @@ window.toggleCompareRun = (id) => {
 window.deleteRp = (id) => { state.reactionPeaks = state.reactionPeaks.filter((x) => x.id !== id); renderCompareTab(); };
 
 function switchTab(tab) {
-  if (EDITION === "stable" && tab === "compare") return;
   state.activeTab = tab;
   document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   ["analyze", "compare", "method"].forEach((x) => document.getElementById("tab-" + x).classList.toggle("hidden", x !== tab));
