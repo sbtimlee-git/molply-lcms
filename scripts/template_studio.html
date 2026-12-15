@@ -614,6 +614,7 @@
           <div>
             <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompType"></div>
             <select id="selCompType" style="width:100%;">
+              <option value="" selected></option>
               <option value="Starting material">Starting material</option>
               <option value="Reactant">Reactant</option>
               <option value="Product">Product</option>
@@ -1234,6 +1235,8 @@ const state = {
   hiddenSpecLabels: [],  // array of hidden mzKey strings
   hoveredChromLabelId: null,
   hoveredSpecLabelKey: null,
+  hoveredRangeEdge: null,   // "start" | "end" | null
+  draggingRangeEdge: null,  // "start" | "end" | null
   selectedRT: null,
   bgRange: null,
   specRel: true,
@@ -2205,19 +2208,59 @@ function renderChromatogram(dragBox = null) {
   const fullTop = padT, fullBot = padT + panels.length * panelH + (panels.length - 1) * gap;
 
   // Excluded front/tail cut-off shading whenever Analysis Range is set
+  let rangeHandles = null;
   if (ar.isCustom) {
     ctx.save();
     ctx.fillStyle = "rgba(100, 116, 139, 0.13)";
-    const cutL = Math.max(padL, Math.min(padL + plotW, xToPx(ar.start)));
-    const cutR = Math.max(padL, Math.min(padL + plotW, xToPx(ar.end)));
+    const rawCutL = xToPx(ar.start);
+    const rawCutR = xToPx(ar.end);
+    const cutL = Math.max(padL, Math.min(padL + plotW, rawCutL));
+    const cutR = Math.max(padL, Math.min(padL + plotW, rawCutR));
     if (cutL > padL + 1) ctx.fillRect(padL, fullTop, cutL - padL, fullBot - fullTop);
     if (cutR < padL + plotW - 1) ctx.fillRect(cutR, fullTop, (padL + plotW) - cutR, fullBot - fullTop);
-    ctx.strokeStyle = "#4f46e5";
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([4, 3]);
-    if (ar.start > x0 && ar.start < x1) { ctx.beginPath(); ctx.moveTo(cutL, fullTop); ctx.lineTo(cutL, fullBot); ctx.stroke(); }
-    if (ar.end > x0 && ar.end < x1) { ctx.beginPath(); ctx.moveTo(cutR, fullTop); ctx.lineTo(cutR, fullBot); ctx.stroke(); }
+
+    const drawEdgeLine = (px, rtVal, side, visible) => {
+      if (!visible) return;
+      const active = state.draggingRangeEdge === side || state.hoveredRangeEdge === side;
+      ctx.save();
+      ctx.strokeStyle = active ? "#3730a3" : "#4f46e5";
+      ctx.lineWidth = active ? 2.4 : 1.3;
+      ctx.setLineDash(active ? [] : [4, 3]);
+      ctx.beginPath(); ctx.moveTo(px, fullTop); ctx.lineTo(px, fullBot); ctx.stroke();
+      ctx.setLineDash([]);
+      // Subtle top grab handle tick (stronger when hovered/dragged)
+      const pillW = active ? 8 : 5, pillH = active ? 18 : 12;
+      const midY = fullTop + Math.min(28, panelH * 0.25);
+      ctx.fillStyle = active ? "#4338ca" : "#6366f1";
+      ctx.fillRect(px - pillW / 2, midY - pillH / 2, pillW, pillH);
+      if (state.draggingRangeEdge === side) {
+        const tag = `${rtVal.toFixed(2)} min.`;
+        ctx.font = "700 10px ui-monospace, monospace";
+        const tw = ctx.measureText(tag).width + 10;
+        const tx = Math.max(padL + 2, Math.min(padL + plotW - tw - 2, px - tw / 2));
+        const ty = fullTop + 3;
+        ctx.fillStyle = "#312e81";
+        ctx.fillRect(tx, ty, tw, 15);
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.fillText(tag, tx + tw / 2, ty + 11);
+      }
+      ctx.restore();
+    };
+    const showL = rawCutL >= padL - 2 && rawCutL <= padL + plotW + 2 && ar.start > fullMin + 1e-4;
+    const showR = rawCutR >= padL - 2 && rawCutR <= padL + plotW + 2 && ar.end < fullMax - 1e-4;
+    drawEdgeLine(cutL, ar.start, "start", showL);
+    drawEdgeLine(cutR, ar.end, "end", showR);
     ctx.restore();
+
+    rangeHandles = {
+      leftPx: (rawCutL >= padL - 2 && rawCutL <= padL + plotW + 2) ? cutL : null,
+      rightPx: (rawCutR >= padL - 2 && rawCutR <= padL + plotW + 2) ? cutR : null,
+      start: ar.start,
+      end: ar.end,
+      fullMin,
+      fullMax,
+    };
   }
 
   // Background subtraction region highlight (only when explicitly set)
@@ -2488,7 +2531,7 @@ function renderChromatogram(dragBox = null) {
       ctx.setLineDash([]);
     }
   }
-  lastChromGeom = { padL, plotW, padT, fullBot, x0, x1, pxToX, xToPx, run, uvProc, msRt, ticProc, eicList, panelGeoms };
+  lastChromGeom = { padL, plotW, padT, fullBot, x0, x1, pxToX, xToPx, run, uvProc, msRt, ticProc, eicList, panelGeoms, rangeHandles };
 }
 
 // === RENDER MASS SPECTRUM ===
@@ -2945,8 +2988,8 @@ function renderIsotopeCanvas() {
   ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(padL, padT, plotW, plotH);
 
   const pxPerDa = plotW / (x1 - x0);
-  const gap = 2;
-  const barW = Math.max(6, Math.min(18, Math.floor((pxPerDa * 0.62 - gap) / 2)));
+  const gap = 1.5;
+  const barW = Math.max(3, Math.min(9, Math.round((pxPerDa * 0.30 - gap) / 2)));
   const yBase = padT + plotH;
 
   // Match each theoretical peak to the strongest observed peak within ±0.45 Da
@@ -3575,7 +3618,7 @@ function runCompoundAnalysis(customQuery, customName, customType) {
   const run = getActiveRun();
   const q = (customQuery ?? document.getElementById("inCompQuery").value).trim();
   const name = (customName ?? document.getElementById("inCompName").value).trim() || "Target";
-  const type = customType ?? (document.getElementById("selCompType")?.value || "Etc.");
+  const type = (customType !== undefined ? customType : (document.getElementById("selCompType")?.value || "")).trim();
   const pol = document.getElementById("selCompPol").value;
   const tol = Number(document.getElementById("inCompTol").value) || 0.5;
   const errEl = document.getElementById("compErr");
@@ -3632,6 +3675,16 @@ function initCanvasInteractions() {
   let dragging = false, startPx = 0, startPy = 0, curPx = 0, curPy = 0, startPanel = null;
   let dragChromLbl = null; // { runId, id, startMx, startMy, origDx, origDy, lbl }
 
+  const hitRangeEdge = (mx, my) => {
+    const rh = lastChromGeom?.rangeHandles;
+    if (!rh || my < lastChromGeom.padT || my > lastChromGeom.fullBot) return null;
+    const dL = rh.leftPx !== null ? Math.abs(mx - rh.leftPx) : Infinity;
+    const dR = rh.rightPx !== null ? Math.abs(mx - rh.rightPx) : Infinity;
+    if (dL <= 7 && dL <= dR) return "start";
+    if (dR <= 7) return "end";
+    return null;
+  };
+
   cCanvas.addEventListener("mousedown", (e) => {
     if (!lastChromGeom) return;
     const rect = cCanvas.getBoundingClientRect();
@@ -3642,6 +3695,7 @@ function initCanvasInteractions() {
     const hit = hitLabel(lastChromLabels, startPx, startPy);
     if (hit && lastChromGeom.run) {
       e.preventDefault();
+      if (document.activeElement && document.activeElement.tagName === "INPUT") document.activeElement.blur();
       pushUndo();
       const runId = lastChromGeom.run.run_id;
       const curOff = (state.chromLabelOffsets[runId] || {})[hit.id] || { dx: 0, dy: 0 };
@@ -3651,6 +3705,22 @@ function initCanvasInteractions() {
       state.hoverUvPoint = null;
       cTip.style.display = "none";
       cCanvas.style.cursor = "grabbing";
+      renderChromatogram();
+      return;
+    }
+
+    // Priority 2: grab left or right Analysis Range dashed boundary line to resize range
+    const edge = hitRangeEdge(startPx, startPy);
+    if (edge) {
+      e.preventDefault();
+      if (document.activeElement && document.activeElement.tagName === "INPUT") document.activeElement.blur();
+      pushUndo();
+      state.draggingRangeEdge = edge;
+      state.hoveredRangeEdge = edge;
+      state.hoverChromX = null;
+      state.hoverUvPoint = null;
+      cTip.style.display = "none";
+      cCanvas.style.cursor = "ew-resize";
       renderChromatogram();
       return;
     }
@@ -3683,6 +3753,23 @@ function initCanvasInteractions() {
       return;
     }
 
+    if (state.draggingRangeEdge) {
+      const rh = lastChromGeom.rangeHandles;
+      if (!rh) return;
+      const clampedPx = Math.max(lastChromGeom.padL, Math.min(lastChromGeom.padL + lastChromGeom.plotW, mx));
+      const rt = lastChromGeom.pxToX(clampedPx);
+      if (state.draggingRangeEdge === "start") {
+        const curEnd = state.rtMax !== null ? state.rtMax : rh.fullMax;
+        state.rtMin = +Math.max(rh.fullMin, Math.min(curEnd - 0.1, rt)).toFixed(2);
+      } else {
+        const curStart = state.rtMin !== null ? state.rtMin : rh.fullMin;
+        state.rtMax = +Math.min(rh.fullMax, Math.max(curStart + 0.1, rt)).toFixed(2);
+      }
+      syncAnalysisRangeInputs();
+      renderChromatogram();
+      return;
+    }
+
     if (dragging) {
       curPx = mx; curPy = my;
       renderChromatogram({ x0: startPx, y0: startPy, x1: curPx, y1: curPy, panel: startPanel });
@@ -3693,8 +3780,9 @@ function initCanvasInteractions() {
     const overCanvas = mx >= 0 && mx <= rect.width && my >= 0 && my <= rect.height;
     const hit = overCanvas ? hitLabel(lastChromLabels, mx, my) : null;
     if (hit) {
-      const changed = state.hoveredChromLabelId !== hit.id || state.hoverChromX !== null || state.hoverUvPoint !== null;
+      const changed = state.hoveredChromLabelId !== hit.id || state.hoveredRangeEdge !== null || state.hoverChromX !== null || state.hoverUvPoint !== null;
       state.hoveredChromLabelId = hit.id;
+      state.hoveredRangeEdge = null;
       state.hoverChromX = null;
       state.hoverUvPoint = null;
       cTip.style.display = "none";
@@ -3703,6 +3791,23 @@ function initCanvasInteractions() {
       return;
     } else if (state.hoveredChromLabelId !== null) {
       state.hoveredChromLabelId = null;
+      cCanvas.style.cursor = "crosshair";
+      renderChromatogram();
+    }
+
+    // Check if cursor hovers over a draggable Analysis Range dashed line
+    const edge = overCanvas ? hitRangeEdge(mx, my) : null;
+    if (edge) {
+      const changed = state.hoveredRangeEdge !== edge || state.hoverChromX !== null || state.hoverUvPoint !== null;
+      state.hoveredRangeEdge = edge;
+      state.hoverChromX = null;
+      state.hoverUvPoint = null;
+      cTip.style.display = "none";
+      cCanvas.style.cursor = "ew-resize";
+      if (changed) renderChromatogram();
+      return;
+    } else if (state.hoveredRangeEdge !== null) {
+      state.hoveredRangeEdge = null;
       cCanvas.style.cursor = "crosshair";
       renderChromatogram();
     }
@@ -3739,6 +3844,26 @@ function initCanvasInteractions() {
       dragChromLbl = null;
       cCanvas.style.cursor = state.hoveredChromLabelId ? "grab" : "crosshair";
       renderChromatogram();
+      return;
+    }
+    if (state.draggingRangeEdge) {
+      state.draggingRangeEdge = null;
+      cCanvas.style.cursor = state.hoveredRangeEdge ? "ew-resize" : "crosshair";
+      const run = getActiveRun();
+      const ar = getEffectiveAnalysisRange(run);
+      state.peakRanges = run ? detectPeaksUV(run) : [];
+      state.excludedPeakIds = [];
+      state.majorPeakId = null;
+      if (run?.ms?.tic?.length && ar.isCustom) {
+        const curT = state.selectedRT ? state.selectedRT.start : null;
+        if (curT === null || curT < ar.start || curT > ar.end) {
+          state.selectedRT = pickBestMsInRange(run, ar.start, ar.end);
+          state.specLabelOffsets = {};
+          state.hiddenSpecLabels = [];
+        }
+      }
+      refreshAll();
+      toast(t("toastRangeSet")(ar.start.toFixed(2), ar.end.toFixed(2), state.peakRanges.length));
       return;
     }
     if (!dragging || !lastChromGeom) return;
@@ -3866,8 +3991,9 @@ function initCanvasInteractions() {
   });
   cCanvas.addEventListener("mouseleave", () => {
     state.hoverChromX = null; state.hoverUvPoint = null; cTip.style.display = "none";
-    if (!dragChromLbl) {
+    if (!dragChromLbl && !state.draggingRangeEdge) {
       state.hoveredChromLabelId = null;
+      state.hoveredRangeEdge = null;
       cCanvas.style.cursor = "crosshair";
       if (!dragging) renderChromatogram();
     }
