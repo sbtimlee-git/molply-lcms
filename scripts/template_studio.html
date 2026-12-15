@@ -144,6 +144,11 @@
   }
   .card-title { font-size: 12px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 6px; }
   .card-body { padding: 12px; }
+  .collapsible-head { cursor: pointer; user-select: none; transition: background 0.12s; }
+  .collapsible-head:hover { background: #f1f5f9; }
+  .collapse-caret { display: inline-block; width: 12px; font-size: 10px; color: #64748b; text-align: center; }
+  .collapsible-card.collapsed > .card-head { border-bottom: none; }
+  .collapsible-card.collapsed > .collapsible-body { display: none !important; }
 
   .sample-list { display: flex; flex-direction: column; gap: 6px; }
   .run-folder {
@@ -595,14 +600,18 @@
         </div>
       </div>
 
-      <!-- Peak Integration Table (Full width below) -->
-      <div class="card" style="display:flex;flex-direction:column;">
-        <div class="card-head">
+      <!-- Peak Integration Table (Full width below, click header to expand) -->
+      <div class="card collapsible-card collapsed" id="peaksCard" style="display:flex;flex-direction:column;">
+        <div class="card-head collapsible-head" onclick="toggleCardCollapse('peaks')">
           <div class="card-title">
+            <span class="collapse-caret" id="caretPeaks">▸</span>
             <span data-i18n="titlePeaks"></span>
             <span class="badge mono" id="peakCountBadge">0</span>
           </div>
-          <div id="autoPeakBar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:11px;">
+          <span style="font-size:11px;color:var(--muted);" id="peaksFoldHint" data-i18n="lblClickToExpand"></span>
+        </div>
+        <div class="collapsible-body" style="display:flex;flex-direction:column;">
+          <div class="card-subbar" id="autoPeakBar" style="font-size:11px;justify-content:flex-end;gap:12px;">
             <label style="display:flex;align-items:center;gap:6px;">
               <span data-i18n="lblProminence"></span>
               <input type="range" id="rngProm" min="0.5" max="15" step="0.5" value="2.0" style="width:80px;margin:0;" />
@@ -617,69 +626,75 @@
               <button class="btn btn-sm hidden" id="btnResetRangeInline" type="button" style="padding:1px 6px;color:#4f46e5;" title="Reset Analysis Range">✕</button>
             </div>
           </div>
-        </div>
-        <div id="majorPurityPanel" class="purity-strip hidden"></div>
-        <div class="tbl-wrap" style="flex:1;">
-          <table>
-            <thead>
-              <tr>
-                <th style="width:36px;text-align:center;" data-i18n="colInclude"></th>
-                <th style="width:44px;text-align:center;">Major</th>
-                <th>#</th>
-                <th data-i18n="colPeak"></th>
-                <th>RT (min.)</th>
-                <th>Area %</th>
-                <th>Base m/z</th>
-                <th data-i18n="colMsPurity"></th>
-                <th style="width:28px;"></th>
-              </tr>
-            </thead>
-            <tbody id="peakTableBody" class="num"></tbody>
-          </table>
+          <div id="majorPurityPanel" class="purity-strip hidden"></div>
+          <div class="tbl-wrap" style="flex:1;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;text-align:center;" data-i18n="colInclude"></th>
+                  <th style="width:44px;text-align:center;">Major</th>
+                  <th>#</th>
+                  <th data-i18n="colPeak"></th>
+                  <th>RT (min.)</th>
+                  <th>Area %</th>
+                  <th>Base m/z</th>
+                  <th data-i18n="colMsPurity"></th>
+                  <th style="width:28px;"></th>
+                </tr>
+              </thead>
+              <tbody id="peakTableBody" class="num"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <!-- Target · Adduct · Isotope (below Peak Integration) -->
-      <div class="card exp-only" id="targetCompCard">
-        <div class="card-head">
-          <div class="card-title" data-i18n="titleCompCard"></div>
-          <div style="display:flex;gap:5px;align-items:center;font-size:11px;flex-wrap:wrap;" id="compPresetsBar"></div>
+      <!-- Target · Adduct · Isotope (below Peak Integration, click header to expand) -->
+      <div class="card exp-only collapsible-card collapsed" id="targetCompCard">
+        <div class="card-head collapsible-head" onclick="toggleCardCollapse('target')">
+          <div class="card-title">
+            <span class="collapse-caret" id="caretTarget">▸</span>
+            <span data-i18n="titleCompCard"></span>
+          </div>
+          <span style="font-size:11px;color:var(--muted);" id="targetFoldHint" data-i18n="lblClickToExpand"></span>
         </div>
-        <div class="card-body" style="display:grid;grid-template-columns:1.55fr 2fr 3.6fr 1.5fr 0.9fr 1.3fr;gap:8px;align-items:end;">
-          <div>
-            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompType"></div>
-            <select id="selCompType" style="width:100%;">
-              <option value="" selected></option>
-              <option value="Starting material">Starting material</option>
-              <option value="Reactant">Reactant</option>
-              <option value="Product">Product</option>
-              <option value="Byproduct">Byproduct</option>
-              <option value="Etc.">Etc.</option>
-            </select>
+        <div class="collapsible-body">
+          <div class="card-subbar" style="gap:5px;justify-content:flex-start;font-size:11px;" id="compPresetsBar"></div>
+          <div class="card-body" style="display:grid;grid-template-columns:1.55fr 2fr 3.6fr 1.5fr 0.9fr 1.3fr;gap:8px;align-items:end;">
+            <div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompType"></div>
+              <select id="selCompType" style="width:100%;">
+                <option value="" selected></option>
+                <option value="Starting material">Starting material</option>
+                <option value="Reactant">Reactant</option>
+                <option value="Product">Product</option>
+                <option value="Byproduct">Byproduct</option>
+                <option value="Etc.">Etc.</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompName"></div>
+              <input type="text" id="inCompName" value="" style="width:100%;" />
+            </div>
+            <div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompQuery"></div>
+              <input type="text" id="inCompQuery" class="mono" style="width:100%;" />
+            </div>
+            <div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblPolarity"></div>
+              <select id="selCompPol" style="width:100%;">
+                <option value="Positive">ESI+ Positive</option>
+                <option value="Negative">ESI- Negative</option>
+                <option value="Both">Both (+/-)</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">±m/z</div>
+              <input type="number" id="inCompTol" value="0.5" step="0.1" min="0.1" max="3" class="mono" style="width:100%;" />
+            </div>
+            <button class="btn btn-primary" id="btnCompAnalyze" style="justify-content:center;" data-i18n="btnCompAnalyze"></button>
           </div>
-          <div>
-            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompName"></div>
-            <input type="text" id="inCompName" value="" style="width:100%;" />
-          </div>
-          <div>
-            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompQuery"></div>
-            <input type="text" id="inCompQuery" class="mono" style="width:100%;" />
-          </div>
-          <div>
-            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblPolarity"></div>
-            <select id="selCompPol" style="width:100%;">
-              <option value="Positive">ESI+ Positive</option>
-              <option value="Negative">ESI- Negative</option>
-              <option value="Both">Both (+/-)</option>
-            </select>
-          </div>
-          <div>
-            <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">±m/z</div>
-            <input type="number" id="inCompTol" value="0.5" step="0.1" min="0.1" max="3" class="mono" style="width:100%;" />
-          </div>
-          <button class="btn btn-primary" id="btnCompAnalyze" style="justify-content:center;" data-i18n="btnCompAnalyze"></button>
+          <div id="compErr" class="hidden" style="margin:0 12px 12px;padding:8px 10px;border-radius:6px;background:#fff1f2;border:1px solid #fecdd3;color:#be123c;font-size:12px;"></div>
         </div>
-        <div id="compErr" class="hidden" style="margin:0 12px 12px;padding:8px 10px;border-radius:6px;background:#fff1f2;border:1px solid #fecdd3;color:#be123c;font-size:12px;"></div>
       </div>
 
       <div class="split-2 hidden exp-only" id="compResults">
@@ -780,13 +795,14 @@
                 <span style="width:1px;height:16px;background:#e2e8f0;margin:0 2px;"></span>
                 <button class="btn btn-sm" id="btnCmpToolRegion" type="button" data-i18n="btnCmpSelectRegion"></button>
                 <select id="selCmpRegionRole" style="font-size:11.5px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
+                  <option value="" selected>Region</option>
                   <option value="SM">SM (Starting material)</option>
                   <option value="Reactant">Reactant</option>
-                  <option value="Product" selected>Product</option>
+                  <option value="Product">Product</option>
                   <option value="Byproduct">Byproduct</option>
                   <option value="Etc.">Etc.</option>
                 </select>
-                <button class="btn btn-sm btn-toggle-on" id="btnCmpToggleRegions" type="button" data-i18n="btnCmpShowRegions"></button>
+                <button class="btn btn-sm" id="btnCmpToggleRegions" type="button" data-i18n="btnCmpShowRegions"></button>
                 <button class="btn btn-sm" id="btnCmpImportPeaks" type="button" data-i18n="btnCmpImportPeaks"></button>
               </span>
             </div>
@@ -817,17 +833,25 @@
         </div>
       </div>
 
-      <div class="card exp-only" id="reactionMonCard">
-        <div class="card-head">
+      <div class="card exp-only collapsible-card collapsed" id="reactionMonCard">
+        <div class="card-head collapsible-head" onclick="toggleCardCollapse('reaction')">
           <div>
-            <div class="card-title" data-i18n="titleReaction"></div>
-            <div style="font-size:11px;color:var(--muted);" data-i18n="subReaction"></div>
+            <div class="card-title">
+              <span class="collapse-caret" id="caretReaction">▸</span>
+              <span data-i18n="titleReaction"></span>
+              <span class="badge mono" id="rpCountBadge">0</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);padding-left:18px;" data-i18n="subReaction"></div>
           </div>
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+          <span style="font-size:11px;color:var(--muted);" id="reactionFoldHint" data-i18n="lblClickToExpand"></span>
+        </div>
+        <div class="collapsible-body">
+          <div class="card-subbar" style="justify-content:flex-end;gap:5px;">
             <select id="inRpRole" style="font-size:11.5px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
+              <option value="" selected>Region</option>
               <option value="SM">SM</option>
               <option value="Reactant">Reactant</option>
-              <option value="Product" selected>Product</option>
+              <option value="Product">Product</option>
               <option value="Byproduct">Byproduct</option>
               <option value="Etc.">Etc.</option>
             </select>
@@ -838,10 +862,10 @@
             <button class="btn btn-sm btn-teal" id="btnAddRp" data-i18n="btnAddRange"></button>
             <button class="btn btn-sm hidden" id="btnClearRp" type="button" style="color:var(--rose);border-color:#fecdd3;background:#fff1f2;" data-i18n="menuIntClear"></button>
           </div>
-        </div>
-        <div id="rpChips" style="padding:8px 12px;border-bottom:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
-        <div class="tbl-wrap">
-          <table id="reactionTable"></table>
+          <div id="rpChips" style="padding:8px 12px;border-bottom:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
+          <div class="tbl-wrap">
+            <table id="reactionTable"></table>
+          </div>
         </div>
       </div>
     </section>
@@ -956,7 +980,9 @@ const I18N = {
     topIonsPrefix: "주요 이온 (클릭→EIC):",
     specEmpty: "'MS 구간 선택' 모드에서 크로마토그램을 클릭하거나 드래그하세요.",
     specNoData: "해당 구간에 MS 신호가 없습니다.",
-    titlePeaks: "피크 적분 · UV 순도 (Area %)",
+    titlePeaks: "피크 적분 순도 (Area %)",
+    lblClickToExpand: "클릭하여 펼치기",
+    lblClickToCollapse: "클릭하여 접기",
     lblProminence: "민감도:",
     lblStartRt: "시작 RT:",
     lblAnalysisRange: "분석 영역:",
@@ -1033,7 +1059,7 @@ const I18N = {
     btnCmpOffReset: "겹치기 (0%)",
     cmpHintZoom: "드래그: XY 확대 · 우클릭/더블클릭: 줌 아웃 · 구간 경계선 드래그로 RT 조정",
     cmpHintZoomStable: "드래그: XY 확대 · 우클릭/더블클릭: 줌 아웃",
-    cmpHintRegion: "차트에서 피크 구간을 좌우로 드래그하면 선택한 분류(SM/Product 등)로 바로 추가됩니다.",
+    cmpHintRegion: "차트에서 피크 구간을 좌우로 드래그하면 구간이 추가됩니다 (분류 선택 가능).",
     rpEmptyGuide: "지정된 구간이 없습니다. 위 차트에서 '+ 구간 드래그 선택'으로 피크를 드래그하거나 '피크에서 가져오기' 또는 오른쪽 수동 입력으로 SM·Product·Byproduct 구간을 설정하세요.",
     rpNoneVisible: "표시 중인 구간이 없습니다. 위 구간 칩의 체크박스를 켜거나 새 구간을 추가하세요.",
     toastRpAdded: (lbl, a, b) => `구간 추가됨: ${lbl} (${a}–${b} min.)`,
@@ -1162,7 +1188,9 @@ const I18N = {
     topIonsPrefix: "Top Ions (click → EIC):",
     specEmpty: "Switch to 'Select MS' mode and click or drag across a peak above.",
     specNoData: "No MS signal in the selected region.",
-    titlePeaks: "Peak Integration · UV Purity (Area %)",
+    titlePeaks: "Peak Integration · Purity (Area %)",
+    lblClickToExpand: "Click to expand",
+    lblClickToCollapse: "Click to collapse",
     lblProminence: "Prominence:",
     lblStartRt: "Start RT:",
     lblAnalysisRange: "Range:",
@@ -1239,7 +1267,7 @@ const I18N = {
     btnCmpOffReset: "Flat (0%)",
     cmpHintZoom: "Drag: XY zoom · Right-click/dbl-click: zoom out · Drag region edges to adjust RT",
     cmpHintZoomStable: "Drag: XY zoom · Right-click/dbl-click: zoom out",
-    cmpHintRegion: "Drag horizontally over a peak on the chart to create a labeled SM/Product/Byproduct region.",
+    cmpHintRegion: "Drag horizontally over a peak to add a region (optionally choose SM/Product/etc.).",
     rpEmptyGuide: "No regions defined yet. Use '+ Select Region' to drag over peaks above, click 'Import Peaks', or add RT windows manually.",
     rpNoneVisible: "No visible regions. Check a region chip above or add a new region.",
     toastRpAdded: (lbl, a, b) => `Region added: ${lbl} (${a}–${b} min.)`,
@@ -1401,8 +1429,9 @@ const state = {
   cmpOffsetType: "y",    // "y" | "diag"
   cmpOffsetY: 0,         // 0..100 (% of trace base height)
   cmpOffsetX: 4,         // -15..15 (% of RT span per trace in diag mode)
-  cmpShowRegions: true,
-  cmpNewRole: "Product",
+  cmpShowRegions: false,
+  cmpNewRole: "",
+  openCards: { peaks: false, target: false, reaction: false },
   reactionPeaksByFolder: {
     uploaded: [],
     example: DEFAULT_REACTION_PEAKS.map((x) => {
@@ -1415,14 +1444,24 @@ const state = {
   isoResult: null,
 };
 
+const NEUTRAL_REGION_PALETTE = [
+  { fill: "rgba(100, 116, 139, 0.12)", edge: "#64748b", badgeBg: "#f8fafc", badgeFg: "#334155", badgeBd: "#cbd5e1" },
+  { fill: "rgba(14, 165, 233, 0.11)",  edge: "#0284c7", badgeBg: "#f0f9ff", badgeFg: "#0369a1", badgeBd: "#bae6fd" },
+  { fill: "rgba(168, 85, 247, 0.10)",  edge: "#9333ea", badgeBg: "#faf5ff", badgeFg: "#7e22ce", badgeBd: "#e9d5ff" },
+  { fill: "rgba(20, 184, 166, 0.11)",  edge: "#0d9488", badgeBg: "#f0fdfa", badgeFg: "#0f766e", badgeBd: "#99f6e4" },
+];
 const REGION_ROLE_STYLES = {
-  SM:        { fill: "rgba(37, 99, 235, 0.13)",  edge: "#2563eb", badgeBg: "#eff6ff", badgeFg: "#1d4ed8", badgeBd: "#bfdbfe", defaultLabel: "SM" },
-  Reactant:  { fill: "rgba(99, 102, 241, 0.13)", edge: "#6366f1", badgeBg: "#eef2ff", badgeFg: "#4338ca", badgeBd: "#c7d2fe", defaultLabel: "Reactant" },
-  Product:   { fill: "rgba(16, 185, 129, 0.14)", edge: "#059669", badgeBg: "#ecfdf5", badgeFg: "#047857", badgeBd: "#a7f3d0", defaultLabel: "Product" },
-  Byproduct: { fill: "rgba(225, 29, 72, 0.12)",  edge: "#e11d48", badgeBg: "#fff1f2", badgeFg: "#be123c", badgeBd: "#fecdd3", defaultLabel: "Byproduct" },
-  "Etc.":    { fill: "rgba(245, 158, 11, 0.15)", edge: "#d97706", badgeBg: "#fffbeb", badgeFg: "#b45309", badgeBd: "#fde68a", defaultLabel: "Region" },
+  "":        { fill: "rgba(100, 116, 139, 0.12)", edge: "#64748b", badgeBg: "#f8fafc", badgeFg: "#334155", badgeBd: "#cbd5e1", defaultLabel: "Region" },
+  SM:        { fill: "rgba(37, 99, 235, 0.13)",   edge: "#2563eb", badgeBg: "#eff6ff", badgeFg: "#1d4ed8", badgeBd: "#bfdbfe", defaultLabel: "SM" },
+  Reactant:  { fill: "rgba(99, 102, 241, 0.13)",  edge: "#6366f1", badgeBg: "#eef2ff", badgeFg: "#4338ca", badgeBd: "#c7d2fe", defaultLabel: "Reactant" },
+  Product:   { fill: "rgba(16, 185, 129, 0.14)",  edge: "#059669", badgeBg: "#ecfdf5", badgeFg: "#047857", badgeBd: "#a7f3d0", defaultLabel: "Product" },
+  Byproduct: { fill: "rgba(225, 29, 72, 0.12)",   edge: "#e11d48", badgeBg: "#fff1f2", badgeFg: "#be123c", badgeBd: "#fecdd3", defaultLabel: "Byproduct" },
+  "Etc.":    { fill: "rgba(245, 158, 11, 0.15)",  edge: "#d97706", badgeBg: "#fffbeb", badgeFg: "#b45309", badgeBd: "#fde68a", defaultLabel: "Etc." },
 };
-function getRegionStyle(role) { return REGION_ROLE_STYLES[role] || REGION_ROLE_STYLES["Etc."]; }
+function getRegionStyle(role, idx = 0) {
+  if (!role) return { ...NEUTRAL_REGION_PALETTE[idx % NEUTRAL_REGION_PALETTE.length], defaultLabel: "Region" };
+  return REGION_ROLE_STYLES[role] || REGION_ROLE_STYLES[""];
+}
 function getActiveRegions(folder = state.activeFolder) {
   if (!state.reactionPeaksByFolder[folder]) state.reactionPeaksByFolder[folder] = [];
   return state.reactionPeaksByFolder[folder];
@@ -1431,12 +1470,43 @@ function setActiveRegions(list, folder = state.activeFolder) {
   state.reactionPeaksByFolder[folder] = list;
 }
 function makeUniqueRegionLabel(role, existing) {
-  const base = getRegionStyle(role).defaultLabel;
+  const base = (REGION_ROLE_STYLES[role] || REGION_ROLE_STYLES[""]).defaultLabel;
+  if (!role) {
+    let n = 1;
+    while (existing.some((r) => r.label === `Region ${n}`)) n++;
+    return `Region ${n}`;
+  }
   if (!existing.some((r) => r.label === base)) return base;
   let n = 2;
   while (existing.some((r) => r.label === `${base} ${n}`)) n++;
   return `${base} ${n}`;
 }
+function isGenericRegionLabel(label) {
+  return /^Region(\s+\d+)?$/i.test(String(label || "").trim());
+}
+function syncCollapsibleCards() {
+  const map = [
+    { key: "peaks",    cardId: "peaksCard",       caretId: "caretPeaks",    hintId: "peaksFoldHint" },
+    { key: "target",   cardId: "targetCompCard",  caretId: "caretTarget",   hintId: "targetFoldHint" },
+    { key: "reaction", cardId: "reactionMonCard", caretId: "caretReaction", hintId: "reactionFoldHint" },
+  ];
+  map.forEach(({ key, cardId, caretId, hintId }) => {
+    const open = !!state.openCards[key];
+    const card = document.getElementById(cardId);
+    const caret = document.getElementById(caretId);
+    const hint = document.getElementById(hintId);
+    if (card) card.classList.toggle("collapsed", !open);
+    if (caret) caret.textContent = open ? "▾" : "▸";
+    if (hint) hint.textContent = open ? t("lblClickToCollapse") : t("lblClickToExpand");
+  });
+  const compRes = document.getElementById("compResults");
+  if (compRes) compRes.classList.toggle("hidden", !state.openCards.target || !state.compResult);
+}
+window.toggleCardCollapse = (key) => {
+  state.openCards[key] = !state.openCards[key];
+  syncCollapsibleCards();
+  if (key === "target" && state.openCards.target && state.isoResult) renderIsotopeUI();
+};
 
 let lastChromGeom = null;
 let lastSpecData = null;
@@ -1514,6 +1584,7 @@ function applyLanguage(lang) {
     renderCompoundResults();
     if (state.isoResult) renderIsotopeUI();
   }
+  syncCollapsibleCards();
   refreshAll();
 }
 
@@ -2635,6 +2706,10 @@ function renderChromatogram(dragBox = null) {
           const bottomY = Math.max(top + blockH + 4, Math.min(bot - 5, anchorY + off.dy));
 
           const boxX = cx - halfW - 4, boxY = bottomY - blockH - 2, boxW = blockW + 8, boxH = blockH + 6;
+          const closeSize = 13;
+          const closeX = Math.min(padL + plotW - closeSize - 1, boxX + boxW - 2);
+          const closeY = Math.max(top + 1, boxY - 5);
+          const closeBox = { x: closeX, y: closeY, w: closeSize, h: closeSize };
           const movedDist = Math.hypot(cx - apexX, (bottomY - blockH * 0.5) - apexY);
           if ((Math.abs(off.dx) > 6 || Math.abs(off.dy) > 6) && movedDist > 26) {
             ctx.save();
@@ -2670,7 +2745,20 @@ function renderChromatogram(dragBox = null) {
             ctx.fillStyle = "#1e293b"; ctx.font = metaFont;
             ctx.fillText(metaTxt, cx, bottomY);
           }
-          lastChromLabels.push({ id: p.id, x: boxX, y: boxY, w: boxW, h: boxH, anchorX, anchorY, padL, plotW, top, bot, halfW, blockH });
+          if (state.hoveredChromLabelId === p.id) {
+            ctx.save();
+            const r = closeSize / 2;
+            const bx = closeX + r, by = closeY + r;
+            ctx.fillStyle = "#e11d48";
+            ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(bx - 2.6, by - 2.6); ctx.lineTo(bx + 2.6, by + 2.6);
+            ctx.moveTo(bx + 2.6, by - 2.6); ctx.lineTo(bx - 2.6, by + 2.6);
+            ctx.stroke();
+            ctx.restore();
+          }
+          lastChromLabels.push({ id: p.id, x: boxX, y: boxY, w: boxW, h: boxH, closeBox, anchorX, anchorY, padL, plotW, top, bot, halfW, blockH });
         }
       }
       ctx.restore();
@@ -3369,6 +3457,8 @@ function renderCompareTab(cmpDragBox = null) {
       : `<span style="font-size:12px;color:#94a3b8;">${emptyMsg}</span>`);
 
   if (EDITION !== "stable") {
+    const cntBadge = document.getElementById("rpCountBadge");
+    if (cntBadge) cntBadge.textContent = String(folderRegions.length);
     const clearBtn = document.getElementById("btnClearRp");
     if (clearBtn) clearBtn.classList.toggle("hidden", folderRegions.length === 0);
     const chipsEl = document.getElementById("rpChips");
@@ -3376,16 +3466,23 @@ function renderCompareTab(cmpDragBox = null) {
       if (!folderRegions.length) {
         chipsEl.innerHTML = `<span style="font-size:11.5px;color:#64748b;">${t("rpEmptyGuide")}</span>`;
       } else {
-        const roles = ["SM", "Reactant", "Product", "Byproduct", "Etc."];
-        chipsEl.innerHTML = folderRegions.map((rp) => {
-          const st = getRegionStyle(rp.role);
+        const roles = [
+          { val: "", txt: "Region" },
+          { val: "SM", txt: "SM" },
+          { val: "Reactant", txt: "Reactant" },
+          { val: "Product", txt: "Product" },
+          { val: "Byproduct", txt: "Byproduct" },
+          { val: "Etc.", txt: "Etc." },
+        ];
+        chipsEl.innerHTML = folderRegions.map((rp, rIdx) => {
+          const st = getRegionStyle(rp.role, rIdx);
           const on = rp.visible !== false;
           const escLabel = String(rp.label || "").replace(/"/g, "&quot;");
           return `<span class="chip" style="background:${on ? st.badgeBg : '#f8fafc'};border-color:${on ? st.badgeBd : '#e2e8f0'};opacity:${on ? 1 : 0.55};padding:3px 7px;gap:5px;">
             <input type="checkbox" ${on ? "checked" : ""} onchange="toggleRpVisible('${rp.id}', this.checked)" style="cursor:pointer;margin:0;" title="Show/Hide" />
             <span style="width:7px;height:7px;border-radius:50%;background:${st.edge};display:inline-block;flex-shrink:0;"></span>
             <select onchange="updateRpRole('${rp.id}', this.value)" style="font-size:10.5px;font-weight:700;color:${st.badgeFg};background:transparent;border:none;outline:none;cursor:pointer;padding:0;">
-              ${roles.map((rl) => `<option value="${rl}" ${rp.role === rl ? "selected" : ""}>${rl}</option>`).join("")}
+              ${roles.map((rl) => `<option value="${rl.val}" ${(rp.role || "") === rl.val ? "selected" : ""}>${rl.txt}</option>`).join("")}
             </select>
             <input type="text" value="${escLabel}" onchange="updateRpLabel('${rp.id}', this.value)" style="font-size:11px;font-weight:600;color:#0f172a;background:rgba(255,255,255,0.65);border:1px solid transparent;border-radius:4px;padding:1px 4px;width:86px;" onfocus="this.style.borderColor='#94a3b8';this.style.background='#fff';" onblur="this.style.borderColor='transparent';this.style.background='rgba(255,255,255,0.65)';" />
             <span class="mono" style="font-size:10.5px;color:#475569;">(${rp.rt_start.toFixed(2)}–${rp.rt_end.toFixed(2)} min.)</span>
@@ -3462,12 +3559,12 @@ function renderCompareTab(cmpDragBox = null) {
       const pxToY = (py) => yMin + (bot - py) / Math.max(1, laneH) * (yMax - yMin);
       lanes.push({ idx, top, bot, yMin, yMax, yToPx, pxToY });
 
-      // Region bands inside each lane
+      // Region bands inside each lane (show label pill only if role chosen or custom label set)
       if (EDITION !== "stable" && state.cmpShowRegions && visibleRegions.length) {
         ctx.save(); ctx.beginPath(); ctx.rect(padL, top, plotW, laneH); ctx.clip();
         visibleRegions.forEach((rp, rIdx) => {
           const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
-          const st = getRegionStyle(rp.role);
+          const st = getRegionStyle(rp.role, rIdx);
           ctx.fillStyle = st.fill;
           ctx.fillRect(a, top, b - a, laneH);
           ctx.strokeStyle = st.edge;
@@ -3479,19 +3576,21 @@ function renderCompareTab(cmpDragBox = null) {
           ctx.stroke();
           ctx.setLineDash([]);
           if (idx === 0) {
-            const midX = (a + b) / 2;
-            const lblY = top + (rIdx % 2 === 0 ? 13 : 27);
-            ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
-            const tw = ctx.measureText(rp.label).width;
-            const pillW = tw + 10, pillH = 15;
-            ctx.fillStyle = st.badgeBg;
-            ctx.strokeStyle = st.badgeBd;
-            ctx.lineWidth = 1;
-            ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
-            ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
-            ctx.fillStyle = st.badgeFg;
-            ctx.textAlign = "center";
-            ctx.fillText(rp.label, midX, lblY + 1);
+            if (rp.role || !isGenericRegionLabel(rp.label)) {
+              const midX = (a + b) / 2;
+              const lblY = top + (rIdx % 2 === 0 ? 13 : 27);
+              ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+              const tw = ctx.measureText(rp.label).width;
+              const pillW = tw + 10, pillH = 15;
+              ctx.fillStyle = st.badgeBg;
+              ctx.strokeStyle = st.badgeBd;
+              ctx.lineWidth = 1;
+              ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+              ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+              ctx.fillStyle = st.badgeFg;
+              ctx.textAlign = "center";
+              ctx.fillText(rp.label, midX, lblY + 1);
+            }
             regionHandles.push({ id: rp.id, a, b });
           }
         });
@@ -3559,7 +3658,7 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.strokeRect(ax, ay, bx - ax, by - ay);
         ctx.setLineDash([]);
       } else {
-        const st = getRegionStyle(state.cmpNewRole);
+        const st = getRegionStyle(state.cmpNewRole, folderRegions.length);
         ctx.fillStyle = st.fill;
         ctx.fillRect(ax, padT, bx - ax, plotH);
         ctx.strokeStyle = st.edge; ctx.lineWidth = 1.4; ctx.setLineDash([4, 2]);
@@ -3567,9 +3666,10 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.setLineDash([]);
         if (bx - ax > 8) {
           const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
+          const prefix = state.cmpNewRole ? `${state.cmpNewRole}: ` : "";
           ctx.font = "700 10.5px ui-monospace, monospace";
           ctx.fillStyle = st.badgeFg; ctx.textAlign = "center";
-          ctx.fillText(`${state.cmpNewRole}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
+          ctx.fillText(`${prefix}${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
         }
       }
     }
@@ -3593,12 +3693,12 @@ function renderCompareTab(cmpDragBox = null) {
     const pxToY = (py) => yMin + (padT + plotH - py) / Math.max(1, plotH) * (yMax - yMin);
     lanes.push({ idx: 0, top: padT, bot: padT + plotH, yMin, yMax, yToPx, pxToY });
 
-    // Region bands (aligned to trace 0 RT frame)
+    // Region bands (aligned to trace 0 RT frame; show label pill only if role chosen or custom label set)
     if (EDITION !== "stable" && state.cmpShowRegions && visibleRegions.length) {
       ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, plotW, plotH); ctx.clip();
       visibleRegions.forEach((rp, idx) => {
         const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
-        const st = getRegionStyle(rp.role);
+        const st = getRegionStyle(rp.role, idx);
         ctx.fillStyle = st.fill;
         ctx.fillRect(a, padT, b - a, plotH);
         ctx.strokeStyle = st.edge;
@@ -3609,19 +3709,21 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.moveTo(b, padT); ctx.lineTo(b, padT + plotH);
         ctx.stroke();
         ctx.setLineDash([]);
-        const midX = (a + b) / 2;
-        const lblY = padT + (idx % 2 === 0 ? 13 : 27);
-        ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
-        const tw = ctx.measureText(rp.label).width;
-        const pillW = tw + 10, pillH = 15;
-        ctx.fillStyle = st.badgeBg;
-        ctx.strokeStyle = st.badgeBd;
-        ctx.lineWidth = 1;
-        ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
-        ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
-        ctx.fillStyle = st.badgeFg;
-        ctx.textAlign = "center";
-        ctx.fillText(rp.label, midX, lblY + 1);
+        if (rp.role || !isGenericRegionLabel(rp.label)) {
+          const midX = (a + b) / 2;
+          const lblY = padT + (idx % 2 === 0 ? 13 : 27);
+          ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+          const tw = ctx.measureText(rp.label).width;
+          const pillW = tw + 10, pillH = 15;
+          ctx.fillStyle = st.badgeBg;
+          ctx.strokeStyle = st.badgeBd;
+          ctx.lineWidth = 1;
+          ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+          ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+          ctx.fillStyle = st.badgeFg;
+          ctx.textAlign = "center";
+          ctx.fillText(rp.label, midX, lblY + 1);
+        }
         regionHandles.push({ id: rp.id, a, b });
       });
       ctx.restore();
@@ -3638,7 +3740,6 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
         ctx.fillText(state.cmpNorm ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + 3);
       }
-      // Draw subtle colored baseline markers on Y-axis for elevated traces
       traces.forEach((tr, idx) => {
         if (idx === 0) return;
         const py = yToPx(idx * yStep);
@@ -3713,7 +3814,7 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.strokeRect(ax, ay, bx - ax, by - ay);
         ctx.setLineDash([]);
       } else {
-        const st = getRegionStyle(state.cmpNewRole);
+        const st = getRegionStyle(state.cmpNewRole, folderRegions.length);
         ctx.fillStyle = st.fill;
         ctx.fillRect(ax, padT, bx - ax, plotH);
         ctx.strokeStyle = st.edge; ctx.lineWidth = 1.4; ctx.setLineDash([4, 2]);
@@ -3721,9 +3822,10 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.setLineDash([]);
         if (bx - ax > 8) {
           const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
+          const prefix = state.cmpNewRole ? `${state.cmpNewRole}: ` : "";
           ctx.font = "700 10.5px ui-monospace, monospace";
           ctx.fillStyle = st.badgeFg; ctx.textAlign = "center";
-          ctx.fillText(`${state.cmpNewRole}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
+          ctx.fillText(`${prefix}${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
         }
       }
     }
@@ -3735,8 +3837,8 @@ function renderCompareTab(cmpDragBox = null) {
     if (!visibleRegions.length) {
       tbl.innerHTML = `<tbody><tr><td style="text-align:center;color:#94a3b8;padding:14px;font-size:12px;">${folderRegions.length ? t("rpNoneVisible") : t("rpEmptyGuide")}</td></tr></tbody>`;
     } else {
-      const head = `<thead><tr><th>${t("colSample")}</th><th>${t("colAcquired")}</th>${visibleRegions.map((rp) => {
-        const st = getRegionStyle(rp.role);
+      const head = `<thead><tr><th>${t("colSample")}</th><th>${t("colAcquired")}</th>${visibleRegions.map((rp, rIdx) => {
+        const st = getRegionStyle(rp.role, rIdx);
         return `<th><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${st.edge};margin-right:4px;"></span>${rp.label} <span style="font-weight:400;color:#64748b;">(${rp.rt_start.toFixed(2)}–${rp.rt_end.toFixed(2)} min.)</span></th>`;
       }).join("")}<th style="text-align:right;">${t("colTotalArea")}</th></tr></thead>`;
       const rows = activeRuns.map((run) => {
@@ -3745,9 +3847,9 @@ function renderCompareTab(cmpDragBox = null) {
         return `<tr>
           <td><strong>${run.metadata.sample_name}</strong></td>
           <td style="color:var(--muted);">${run.metadata.acquired_at || "-"}</td>
-          ${visibleRegions.map((rp) => {
+          ${visibleRegions.map((rp, rIdx) => {
             const m = peaks.find((p) => p.label === rp.label && Math.abs(p.rt_start - rp.rt_start) < 0.05);
-            const st = getRegionStyle(rp.role);
+            const st = getRegionStyle(rp.role, rIdx);
             return m ? `<td class="mono"><strong style="color:${st.badgeFg};">${m.area_pct.toFixed(1)}%</strong> <span style="font-size:10.5px;color:#64748b;">(Area ${m.area.toFixed(1)}${m.base_peak_mz ? `, m/z ${m.base_peak_mz.toFixed(1)}` : ""})</span></td>` : `<td style="color:#cbd5e1;">0.0%</td>`;
           }).join("")}
           <td class="mono" style="text-align:right;">${tot.toFixed(1)}</td>
@@ -4188,9 +4290,10 @@ window.updateRpRole = (id, role) => {
   const list = getActiveRegions();
   const item = list.find((x) => x.id === id);
   if (!item) return;
-  const prevDefault = getRegionStyle(item.role).defaultLabel;
+  const prevDefault = (REGION_ROLE_STYLES[item.role || ""] || REGION_ROLE_STYLES[""]).defaultLabel;
+  const wasDefault = isGenericRegionLabel(item.label) || item.label === prevDefault || item.label.startsWith(prevDefault + " ");
   item.role = role;
-  if (item.label === prevDefault || item.label.startsWith(prevDefault + " ")) {
+  if (wasDefault) {
     item.label = makeUniqueRegionLabel(role, list.filter((x) => x.id !== id));
   }
   renderCompareTab();
@@ -4217,7 +4320,7 @@ const COMP_TYPE_STYLES = {
 
 function renderCompoundResults() {
   const cr = state.compResult; if (!cr) return;
-  document.getElementById("compResults").classList.remove("hidden");
+  document.getElementById("compResults").classList.toggle("hidden", !state.openCards.target);
   const typeBadge = document.getElementById("compResTypeBadge");
   if (typeBadge) {
     if (cr.type) {
@@ -4311,10 +4414,11 @@ window.triggerIso = (adductName, rtVal) => {
 
 // === CANVAS INTERACTIONS ===
 function initCanvasInteractions() {
+  const inRect = (r, px, py) => r && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
   const hitLabel = (list, mx, my) => {
     for (let i = list.length - 1; i >= 0; i--) {
       const l = list[i];
-      if (mx >= l.x - 3 && mx <= l.x + l.w + 3 && my >= l.y - 3 && my <= l.y + l.h + 3) return l;
+      if ((mx >= l.x - 3 && mx <= l.x + l.w + 3 && my >= l.y - 3 && my <= l.y + l.h + 3) || inRect(l.closeBox, mx, my)) return l;
     }
     return null;
   };
@@ -4322,6 +4426,24 @@ function initCanvasInteractions() {
   const cCanvas = document.getElementById("chromCanvas"), cTip = document.getElementById("chromTip");
   let dragging = false, startPx = 0, startPy = 0, curPx = 0, curPy = 0, startPanel = null;
   let dragChromLbl = null; // { runId, id, startMx, startMy, origDx, origDy, lbl }
+
+  const deleteChromPeak = (peakId) => {
+    if (!peakId) return;
+    const before = state.peakRanges.length;
+    const next = state.peakRanges.filter((r) => r.id !== peakId);
+    if (next.length === before) return;
+    pushUndo();
+    state.peakRanges = next;
+    state.excludedPeakIds = state.excludedPeakIds.filter((x) => x !== peakId);
+    if (state.majorPeakId === peakId) state.majorPeakId = null;
+    if (lastChromGeom?.run && state.chromLabelOffsets[lastChromGeom.run.run_id]) {
+      delete state.chromLabelOffsets[lastChromGeom.run.run_id][peakId];
+    }
+    state.hoveredChromLabelId = null;
+    cCanvas.style.cursor = "crosshair";
+    refreshAll();
+    toast(t("toastRemovedPeaks")(1));
+  };
 
   const hitRangeEdge = (mx, my) => {
     const rh = lastChromGeom?.rangeHandles;
@@ -4339,11 +4461,15 @@ function initCanvasInteractions() {
     startPx = e.clientX - rect.left; startPy = e.clientY - rect.top;
     curPx = startPx; curPy = startPy;
 
-    // Priority 1: grab an in-plot peak label to drag inside the UV graph area
+    // Priority 1: click hover × button to delete peak (chart + table), or grab peak label to drag
     const hit = hitLabel(lastChromLabels, startPx, startPy);
     if (hit && lastChromGeom.run) {
       e.preventDefault();
       if (document.activeElement && document.activeElement.tagName === "INPUT") document.activeElement.blur();
+      if (state.hoveredChromLabelId === hit.id && inRect(hit.closeBox, startPx, startPy)) {
+        deleteChromPeak(hit.id);
+        return;
+      }
       pushUndo();
       const runId = lastChromGeom.run.run_id;
       const curOff = (state.chromLabelOffsets[runId] || {})[hit.id] || { dx: 0, dy: 0 };
@@ -4434,7 +4560,7 @@ function initCanvasInteractions() {
       state.hoverChromX = null;
       state.hoverUvPoint = null;
       cTip.style.display = "none";
-      cCanvas.style.cursor = "grab";
+      cCanvas.style.cursor = inRect(hit.closeBox, mx, my) ? "pointer" : "grab";
       if (changed) renderChromatogram();
       return;
     } else if (state.hoveredChromLabelId !== null) {
@@ -4638,6 +4764,13 @@ function initCanvasInteractions() {
     state.zoomX = null; state.zoomY = {}; renderChromatogram();
   });
   cCanvas.addEventListener("contextmenu", (e) => {
+    const rect = cCanvas.getBoundingClientRect();
+    const hit = hitLabel(lastChromLabels, e.clientX - rect.left, e.clientY - rect.top);
+    if (hit) {
+      e.preventDefault();
+      deleteChromPeak(hit.id);
+      return;
+    }
     if (state.dragTool !== "zoom") return;
     e.preventDefault();
     if (state.zoomX || Object.keys(state.zoomY).length) {
@@ -4662,7 +4795,6 @@ function initCanvasInteractions() {
   let sDrag = false, sStartX = 0, sStartY = 0, sCurX = 0, sCurY = 0;
   let dragSpecLbl = null; // { key, startMx, startMy, origDx, origDy, lbl }
 
-  const inRect = (r, px, py) => r && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
   const hideSpecLabel = (key) => {
     if (!key) return;
     pushUndo();
@@ -5419,7 +5551,7 @@ async function boot() {
   document.getElementById("btnAddRp").onclick = () => {
     const s = parseFloat(document.getElementById("inRpStart").value), e = parseFloat(document.getElementById("inRpEnd").value);
     if (Number.isNaN(s) || Number.isNaN(e) || Math.abs(e - s) < 0.01) return;
-    const role = document.getElementById("inRpRole")?.value || "Product";
+    const role = document.getElementById("inRpRole")?.value || "";
     const list = getActiveRegions();
     const lbl = document.getElementById("inRpLabel").value.trim() || makeUniqueRegionLabel(role, list);
     const rt0 = +Math.min(s, e).toFixed(2), rt1 = +Math.max(s, e).toFixed(2);
@@ -5495,12 +5627,11 @@ async function boot() {
     if (!srcRun?.uv) { toast(t("toastRpImportedNone")); return; }
     const detected = detectPeaksUV(srcRun).sort((a, b) => a.rt_start - b.rt_start);
     const list = getActiveRegions();
-    const roleCycle = ["SM", "Product", "Byproduct", "Reactant", "Etc."];
     let added = 0;
     detected.forEach((pk, idx) => {
       const overlaps = list.some((r) => Math.min(r.rt_end, pk.rt_end) - Math.max(r.rt_start, pk.rt_start) > 0.05);
       if (overlaps) return;
-      const role = roleCycle[idx % roleCycle.length];
+      const role = "";
       const lbl = makeUniqueRegionLabel(role, list);
       list.push({
         id: "rp_" + Date.now() + "_" + idx,
@@ -5623,7 +5754,7 @@ async function boot() {
       if (mode === "select_region" && EDITION !== "stable") {
         if (rt1 - rt0 < 0.02) { renderCompareTab(); return; }
         const list = getActiveRegions();
-        const role = state.cmpNewRole || "Product";
+        const role = state.cmpNewRole || "";
         const lbl = makeUniqueRegionLabel(role, list);
         list.push({
           id: "rp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
