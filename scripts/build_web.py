@@ -305,7 +305,7 @@ def main() -> None:
         presets = [
             {"type": "Product", "name": "Target MW", "query": "300.1", "btnKo": "MW 예시", "btnEn": "MW Example", "mz": 301.1},
             {"type": "Starting material", "name": "Br Compound", "query": "C9H7BrN2", "btnKo": "C9H7BrN2 (Br)", "btnEn": "C9H7BrN2 (Br)", "mz": 222.99},
-            {"type": "Reactant", "name": "SMILES (Br)", "query": "Brc1ccc(-c2ccn[nH]2)cc1", "btnKo": "SMILES 예시", "btnEn": "SMILES Example", "mz": 222.99},
+            {"type": "Reagent", "name": "SMILES (Br)", "query": "Brc1ccc(-c2ccn[nH]2)cc1", "btnKo": "SMILES 예시", "btnEn": "SMILES Example", "mz": 222.99},
         ]
         rp = [
             {"id": "rp1", "label": "Peak A", "rt_start": 5.0, "rt_end": 5.5},

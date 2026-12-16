@@ -331,6 +331,8 @@
   .hidden { display: none !important; }
   body.edition-stable .exp-only,
   body.edition-stable .dev-only { display: none !important; }
+  .target-comp-grid { display: grid; grid-template-columns: 1.55fr 2fr 3.6fr 1.5fr 0.9fr 1.3fr; gap: 8px; align-items: end; }
+  body.edition-stable .target-comp-grid { grid-template-columns: 4.5fr 1.6fr 0.9fr 1.3fr; }
   .toast {
     position: fixed; bottom: 16px; right: 16px; z-index: 70; background: #0f172a; color: #fff;
     padding: 9px 14px; border-radius: 8px; font-size: 12px; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,0.2);
@@ -649,7 +651,7 @@
       </div>
 
       <!-- Target · Adduct · Isotope (below Peak Integration, click header to expand) -->
-      <div class="card exp-only collapsible-card collapsed" id="targetCompCard">
+      <div class="card collapsible-card collapsed" id="targetCompCard">
         <div class="card-head collapsible-head" onclick="toggleCardCollapse('target')">
           <div class="card-title">
             <span class="collapse-caret" id="caretTarget">▸</span>
@@ -659,19 +661,19 @@
         </div>
         <div class="collapsible-body">
           <div class="card-subbar" style="gap:5px;justify-content:flex-start;font-size:11px;" id="compPresetsBar"></div>
-          <div class="card-body" style="display:grid;grid-template-columns:1.55fr 2fr 3.6fr 1.5fr 0.9fr 1.3fr;gap:8px;align-items:end;">
-            <div>
+          <div class="card-body target-comp-grid">
+            <div class="dev-only">
               <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompType"></div>
               <select id="selCompType" style="width:100%;">
                 <option value="" selected></option>
                 <option value="Starting material">Starting material</option>
-                <option value="Reactant">Reactant</option>
+                <option value="Reagent">Reagent</option>
                 <option value="Product">Product</option>
                 <option value="Byproduct">Byproduct</option>
                 <option value="Etc.">Etc.</option>
               </select>
             </div>
-            <div>
+            <div class="dev-only">
               <div style="font-size:11px;color:var(--muted);margin-bottom:3px;" data-i18n="lblCompName"></div>
               <input type="text" id="inCompName" value="" style="width:100%;" />
             </div>
@@ -697,7 +699,7 @@
         </div>
       </div>
 
-      <div class="split-2 hidden exp-only" id="compResults">
+      <div class="split-2 hidden" id="compResults">
         <div class="card">
           <div class="card-head">
             <div>
@@ -797,7 +799,7 @@
                 <select id="selCmpRegionRole" style="font-size:11.5px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
                   <option value="" selected>Region</option>
                   <option value="SM">SM (Starting material)</option>
-                  <option value="Reactant">Reactant</option>
+                  <option value="Reagent">Reagent</option>
                   <option value="Product">Product</option>
                   <option value="Byproduct">Byproduct</option>
                   <option value="Etc.">Etc.</option>
@@ -850,7 +852,7 @@
             <select id="inRpRole" style="font-size:11.5px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
               <option value="" selected>Region</option>
               <option value="SM">SM</option>
-              <option value="Reactant">Reactant</option>
+              <option value="Reagent">Reagent</option>
               <option value="Product">Product</option>
               <option value="Byproduct">Byproduct</option>
               <option value="Etc.">Etc.</option>
@@ -1067,7 +1069,7 @@ const I18N = {
     toastRpImportedNone: "새로 가져올 피크 구간이 없습니다.",
     toastRpCleared: "모든 비교 구간을 삭제했습니다.",
     titleReaction: "합성 반응 모니터링 · 전환율 (Area % 비교)",
-    subReaction: "차트 드래그 또는 수동 입력으로 SM·Reactant·Product·Byproduct RT 구간을 지정하고 샘플별 면적 비율을 비교합니다.",
+    subReaction: "차트 드래그 또는 수동 입력으로 SM·Reagent·Product·Byproduct RT 구간을 지정하고 샘플별 면적 비율을 비교합니다.",
     phRpLabel: "피크명 (예: Product)",
     phRpStart: "시작 RT",
     phRpEnd: "종료 RT",
@@ -1275,7 +1277,7 @@ const I18N = {
     toastRpImportedNone: "No new peak regions to import.",
     toastRpCleared: "Cleared all comparison regions.",
     titleReaction: "Reaction Monitoring · Conversion (Area % Comparison)",
-    subReaction: "Drag on the chart or enter RT windows for SM, Reactant, Product, or Byproducts to compare Area % across runs.",
+    subReaction: "Drag on the chart or enter RT windows for SM, Reagent, Product, or Byproducts to compare Area % across runs.",
     phRpLabel: "Label (e.g. Product)",
     phRpStart: "Start RT",
     phRpEnd: "End RT",
@@ -1436,7 +1438,7 @@ const state = {
     uploaded: [],
     example: DEFAULT_REACTION_PEAKS.map((x) => {
       const low = String(x.label || "").toLowerCase();
-      const role = low.includes("byproduct") ? "Byproduct" : low.includes("product") ? "Product" : (low.includes("sm") || low.includes("starting")) ? "SM" : low.includes("reactant") ? "Reactant" : "Etc.";
+      const role = low.includes("byproduct") ? "Byproduct" : low.includes("product") ? "Product" : (low.includes("sm") || low.includes("starting")) ? "SM" : (low.includes("reagent") || low.includes("reactant")) ? "Reagent" : "Etc.";
       return { ...x, role, visible: true };
     }),
   },
@@ -1453,7 +1455,7 @@ const NEUTRAL_REGION_PALETTE = [
 const REGION_ROLE_STYLES = {
   "":        { fill: "rgba(100, 116, 139, 0.12)", edge: "#64748b", badgeBg: "#f8fafc", badgeFg: "#334155", badgeBd: "#cbd5e1", defaultLabel: "Region" },
   SM:        { fill: "rgba(37, 99, 235, 0.13)",   edge: "#2563eb", badgeBg: "#eff6ff", badgeFg: "#1d4ed8", badgeBd: "#bfdbfe", defaultLabel: "SM" },
-  Reactant:  { fill: "rgba(99, 102, 241, 0.13)",  edge: "#6366f1", badgeBg: "#eef2ff", badgeFg: "#4338ca", badgeBd: "#c7d2fe", defaultLabel: "Reactant" },
+  Reagent:   { fill: "rgba(99, 102, 241, 0.13)",  edge: "#6366f1", badgeBg: "#eef2ff", badgeFg: "#4338ca", badgeBd: "#c7d2fe", defaultLabel: "Reagent" },
   Product:   { fill: "rgba(16, 185, 129, 0.14)",  edge: "#059669", badgeBg: "#ecfdf5", badgeFg: "#047857", badgeBd: "#a7f3d0", defaultLabel: "Product" },
   Byproduct: { fill: "rgba(225, 29, 72, 0.12)",   edge: "#e11d48", badgeBg: "#fff1f2", badgeFg: "#be123c", badgeBd: "#fecdd3", defaultLabel: "Byproduct" },
   "Etc.":    { fill: "rgba(245, 158, 11, 0.15)",  edge: "#d97706", badgeBg: "#fffbeb", badgeFg: "#b45309", badgeBd: "#fde68a", defaultLabel: "Etc." },
@@ -1566,7 +1568,7 @@ function applyLanguage(lang) {
 
   document.getElementById("inEicMz").placeholder = t("phEicMz");
   document.getElementById("inRtMax").placeholder = t("phRtMax");
-  document.getElementById("eicEmptyHint").textContent = EDITION === "stable" ? t("eicEmptyHintStable") : t("eicEmptyHint");
+  document.getElementById("eicEmptyHint").textContent = t("eicEmptyHint");
   document.getElementById("inCompQuery").placeholder = t("phCompQuery");
   document.getElementById("inIsoRt").placeholder = t("phIsoRt");
   document.getElementById("inRpLabel").placeholder = t("phRpLabel");
@@ -1592,10 +1594,11 @@ window.applyPreset = (idx) => {
   const p = BUILD_PRESETS[idx];
   if (!p) return;
   const selType = document.getElementById("selCompType");
-  if (selType && p.type) selType.value = p.type;
-  document.getElementById("inCompName").value = p.name;
+  if (selType && p.type && EDITION !== "stable") selType.value = p.type;
+  const inName = document.getElementById("inCompName");
+  if (inName) inName.value = EDITION === "stable" ? "" : p.name;
   document.getElementById("inCompQuery").value = p.query;
-  runCompoundAnalysis(p.query, p.name, p.type);
+  runCompoundAnalysis(p.query, EDITION === "stable" ? p.query : p.name, EDITION === "stable" ? "" : p.type);
 };
 
 // === UTILS ===
@@ -3469,7 +3472,7 @@ function renderCompareTab(cmpDragBox = null) {
         const roles = [
           { val: "", txt: "Region" },
           { val: "SM", txt: "SM" },
-          { val: "Reactant", txt: "Reactant" },
+          { val: "Reagent", txt: "Reagent" },
           { val: "Product", txt: "Product" },
           { val: "Byproduct", txt: "Byproduct" },
           { val: "Etc.", txt: "Etc." },
@@ -4312,7 +4315,7 @@ function switchTab(tab) {
 
 const COMP_TYPE_STYLES = {
   "Starting material": "background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;",
-  "Reactant": "background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;",
+  "Reagent": "background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;",
   "Product": "background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;",
   "Byproduct": "background:#fffbeb;color:#b45309;border:1px solid #fde68a;",
   "Etc.": "background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;",
@@ -4323,7 +4326,7 @@ function renderCompoundResults() {
   document.getElementById("compResults").classList.toggle("hidden", !state.openCards.target);
   const typeBadge = document.getElementById("compResTypeBadge");
   if (typeBadge) {
-    if (cr.type) {
+    if (cr.type && EDITION !== "stable") {
       typeBadge.textContent = cr.type;
       typeBadge.style.cssText = "font-size:10px;" + (COMP_TYPE_STYLES[cr.type] || COMP_TYPE_STYLES["Etc."]);
       typeBadge.classList.remove("hidden");
@@ -4368,8 +4371,9 @@ function renderIsotopeUI() {
 function runCompoundAnalysis(customQuery, customName, customType) {
   const run = getActiveRun();
   const q = (customQuery ?? document.getElementById("inCompQuery").value).trim();
-  const name = (customName ?? document.getElementById("inCompName").value).trim() || "Target";
-  const type = (customType !== undefined ? customType : (document.getElementById("selCompType")?.value || "")).trim();
+  const rawName = EDITION === "stable" ? "" : (customName ?? document.getElementById("inCompName")?.value ?? "");
+  const name = rawName.trim() || q || "Target";
+  const type = EDITION === "stable" ? "" : (customType !== undefined ? customType : (document.getElementById("selCompType")?.value || "")).trim();
   const pol = document.getElementById("selCompPol").value;
   const tol = Number(document.getElementById("inCompTol").value) || 0.5;
   const errEl = document.getElementById("compErr");
