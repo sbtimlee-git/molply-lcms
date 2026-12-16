@@ -751,7 +751,7 @@
 
     <!-- TAB 3: COMPARE & REACTION -->
     <section id="tab-compare" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
-      <div class="card">
+      <div class="card allow-overflow">
         <div class="card-body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong style="font-size:12px;" data-i18n="lblCmpSignal"></strong>
@@ -769,11 +769,25 @@
               <button class="btn btn-sm btn-dark" id="btnCmpOverlay" data-i18n="btnOverlay"></button>
               <button class="btn btn-sm" id="btnCmpStacked" data-i18n="btnStacked"></button>
             </div>
-            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-              <strong style="font-size:12px;color:#475569;" data-i18n="lblNormalizeMode"></strong>
-              <button class="btn btn-sm btn-primary cmp-norm-btn" data-norm="none" data-i18n="normNone"></button>
-              <button class="btn btn-sm cmp-norm-btn" data-norm="max" data-i18n="normMax"></button>
-              <button class="btn btn-sm cmp-norm-btn" data-norm="area" data-i18n="normArea"></button>
+            <div class="dropdown">
+              <button class="btn btn-sm" id="btnCmpNormMenu" type="button">
+                <span id="lblCmpNormBtn" data-i18n="normNone"></span>
+                <span style="font-size:9px;opacity:0.8;">▾</span>
+              </button>
+              <div class="dropdown-menu hidden" id="menuCmpNorm" style="min-width:165px;">
+                <button class="dropdown-item cmp-norm-item" data-norm="none" type="button">
+                  <span data-i18n="normNone"></span>
+                  <span class="cmp-norm-chk" data-norm="none" style="color:var(--blue);font-weight:700;">✓</span>
+                </button>
+                <button class="dropdown-item cmp-norm-item" data-norm="max" type="button">
+                  <span data-i18n="normMax"></span>
+                  <span class="cmp-norm-chk" data-norm="max" style="color:var(--blue);font-weight:700;"></span>
+                </button>
+                <button class="dropdown-item cmp-norm-item" data-norm="area" type="button">
+                  <span data-i18n="normArea"></span>
+                  <span class="cmp-norm-chk" data-norm="area" style="color:var(--blue);font-weight:700;"></span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1053,9 +1067,9 @@ const I18N = {
     btnOverlay: "겹쳐보기 (Overlay)",
     btnStacked: "스택 (Stacked)",
     lblNormalizeMode: "정규화:",
-    normNone: "끔",
-    normMax: "최대 피크 100%",
-    normArea: "총 면적 100",
+    normNone: "정규화 안 함",
+    normMax: "최대 피크 기준",
+    normArea: "총 면적 기준",
     lblCompareSamples: "비교 대상:",
     btnCmpSelectRegion: "+ 구간 드래그 선택",
     btnCmpShowRegions: "구간 표시",
@@ -1264,9 +1278,9 @@ const I18N = {
     btnOverlay: "Overlay",
     btnStacked: "Stacked",
     lblNormalizeMode: "Normalize:",
-    normNone: "Off",
-    normMax: "Max 100%",
-    normArea: "Area = 100",
+    normNone: "No normalization",
+    normMax: "By largest peak",
+    normArea: "By total area",
     lblCompareSamples: "Runs:",
     btnCmpSelectRegion: "+ Select Region",
     btnCmpShowRegions: "Show Regions",
@@ -3448,6 +3462,16 @@ function syncCmpToolbar() {
     const hasOff = state.cmpOffsetY > 0 || (state.cmpOffsetType === "diag" && state.cmpOffsetX !== 0);
     btnOffRst.classList.toggle("hidden", !hasOff);
   }
+  const normBtn = document.getElementById("btnCmpNormMenu");
+  const normLbl = document.getElementById("lblCmpNormBtn");
+  if (normBtn && normLbl) {
+    const key = state.cmpNormMode === "max" ? "normMax" : state.cmpNormMode === "area" ? "normArea" : "normNone";
+    normLbl.textContent = t(key);
+    normBtn.className = "btn btn-sm" + (state.cmpNormMode !== "none" ? " btn-primary" : "");
+    document.querySelectorAll(".cmp-norm-chk").forEach((c) => {
+      c.textContent = c.dataset.norm === state.cmpNormMode ? "✓" : "";
+    });
+  }
 }
 
 function renderCompareTab(cmpDragBox = null) {
@@ -5365,6 +5389,7 @@ function wireDropdown(btnId, menuId) {
     wrap.addEventListener("mouseenter", openMenu);
     wrap.addEventListener("mouseleave", scheduleClose);
   }
+  btn.addEventListener("mouseenter", openMenu);
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     openMenu();
@@ -5668,11 +5693,12 @@ async function boot() {
     document.getElementById("btnCmpOverlay").className = "btn btn-sm";
     renderCompareTab();
   };
-  document.querySelectorAll(".cmp-norm-btn").forEach((b) => {
+  wireDropdown("btnCmpNormMenu", "menuCmpNorm");
+  document.querySelectorAll(".cmp-norm-item").forEach((b) => {
     b.onclick = () => {
+      document.getElementById("menuCmpNorm").classList.add("hidden");
       state.cmpNormMode = b.dataset.norm;
       state.cmpZoomY = null;
-      document.querySelectorAll(".cmp-norm-btn").forEach((x) => x.className = "btn btn-sm cmp-norm-btn" + (x === b ? " btn-primary" : ""));
       renderCompareTab();
     };
   });
