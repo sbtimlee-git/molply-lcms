@@ -4970,15 +4970,41 @@ function initCanvasInteractions() {
     }
   });
 
-  // Window drag-and-drop for .zip files
+  // Window drag-and-drop for .zip files and .D / parent folders
   const overlay = document.getElementById("dropOverlay");
   let dragDepth = 0;
-  window.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; overlay.classList.remove("hidden"); });
-  window.addEventListener("dragover", (e) => { e.preventDefault(); });
-  window.addEventListener("dragleave", () => { dragDepth--; if (dragDepth <= 0) { dragDepth = 0; overlay.classList.add("hidden"); } });
+  const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes("Files");
+  window.addEventListener("dragenter", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dragDepth++; overlay.classList.remove("hidden");
+  });
+  window.addEventListener("dragover", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+  });
+  window.addEventListener("dragleave", () => {
+    if (dragDepth <= 0) return;
+    dragDepth--;
+    if (dragDepth <= 0) { dragDepth = 0; overlay.classList.add("hidden"); }
+  });
   window.addEventListener("drop", (e) => {
     e.preventDefault(); dragDepth = 0; overlay.classList.add("hidden");
-    if (e.dataTransfer?.files?.length) handleUploadFiles(e.dataTransfer.files);
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    // IMPORTANT: Capture webkitGetAsEntry() synchronously before any await
+    const entries = [];
+    if (dt.items && dt.items.length) {
+      for (const item of Array.from(dt.items)) {
+        if (item.kind !== "file") continue;
+        const entry = typeof item.webkitGetAsEntry === "function" ? item.webkitGetAsEntry() : null;
+        if (entry) entries.push(entry);
+      }
+    }
+    if (entries.length) {
+      handleDroppedEntries(entries);
+    } else if (dt.files?.length) {
+      handleUploadFiles(dt.files);
+    }
   });
 }
 
@@ -5199,15 +5225,65 @@ function initChartResizers() {
 }
 
 // === FILE UPLOADS ===
+function readAllDirEntries(dirEntry) {
+  return new Promise((resolve, reject) => {
+    const reader = dirEntry.createReader();
+    const all = [];
+    const readBatch = () => {
+      reader.readEntries((batch) => {
+        if (!batch.length) { resolve(all); return; }
+        all.push(...batch);
+        readBatch();
+      }, reject);
+    };
+    readBatch();
+  });
+}
+
+async function collectFilesFromEntry(entry, prefix = "") {
+  const relPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+  if (entry.isFile) {
+    const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+    return [{ file, relPath }];
+  }
+  if (entry.isDirectory) {
+    const children = await readAllDirEntries(entry);
+    const out = [];
+    for (const child of children) {
+      const sub = await collectFilesFromEntry(child, relPath);
+      out.push(...sub);
+    }
+    return out;
+  }
+  return [];
+}
+
+async function handleDroppedEntries(entries) {
+  try {
+    const collected = [];
+    for (const entry of entries) {
+      const files = await collectFilesFromEntry(entry, "");
+      collected.push(...files);
+    }
+    if (!collected.length) throw new Error(t("errNoValidD"));
+    await handleUploadFiles(collected);
+  } catch (err) {
+    toast(err.message || "Parse error", true);
+  }
+}
+
 async function handleUploadFiles(fileList) {
   if (!fileList?.length) return;
   try {
     const fileMap = {};
-    for (const f of Array.from(fileList)) {
+    for (const item of Array.from(fileList)) {
+      const f = item && item.file ? item.file : item;
+      const customRel = item && item.relPath ? item.relPath : "";
+      if (!f || typeof f.arrayBuffer !== "function") continue;
       if (f.name.toLowerCase().endsWith(".zip")) {
         Object.assign(fileMap, await readZipEntries(await f.arrayBuffer()));
       } else {
-        const rel = (f.webkitRelativePath || f.name).replace(/\\/g, "/"), low = rel.toLowerCase();
+        const rel = (customRel || f.webkitRelativePath || f.name).replace(/\\/g, "/"), low = rel.toLowerCase();
         if (low.endsWith(".ch") || low.endsWith(".ms") || low.endsWith("acq.txt") || low.endsWith("sample.xml") || low.endsWith("msparms.txt") || low.endsWith("run.log")) {
           fileMap[rel] = await f.arrayBuffer();
         }
