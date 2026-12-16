@@ -5094,7 +5094,7 @@ function exportReportHTML() {
   try {
     renderChromatogram(null, { w: 920, h: reportChromH, dpr: 2 });
     imgUrl = canvasToPngDataUrl(document.getElementById("chromCanvas"));
-    renderSpectrum(null, { w: 610, h: 280, dpr: 2 });
+    renderSpectrum(null, { w: 305, h: 280, dpr: 2 });
     specUrl = canvasToPngDataUrl(document.getElementById("specCanvas"));
   } finally {
     renderChromatogram();
@@ -5113,7 +5113,7 @@ function exportReportHTML() {
       </div>`
     : "";
   const html = `<!DOCTYPE html><html lang="${state.lang}"><head><meta charset="utf-8"><title>MolPly-LCMS Report — ${m.sample_name}</title>
-  <style>body{font-family:-apple-system,sans-serif;max-width:920px;margin:24px auto;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px 10px;text-align:left}th{background:#f1f5f9}img{display:block;max-width:100%;height:auto;border:1px solid #e2e8f0;border-radius:8px;margin:8px 0;background:#fff}img.report-chrom{width:100%}img.report-spec{width:66.7%;max-width:610px}</style></head>
+  <style>body{font-family:-apple-system,sans-serif;max-width:920px;margin:24px auto;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px 10px;text-align:left}th{background:#f1f5f9}img{display:block;max-width:100%;height:auto;border:1px solid #e2e8f0;border-radius:8px;margin:8px 0;background:#fff}img.report-chrom{width:100%}img.report-spec{width:33.3%;max-width:305px}</style></head>
   <body><h1>MolPly-LCMS Analytical Report: ${m.sample_name}</h1>
   <p style="color:#64748b">Instrument: ${m.instrument} | Method: ${m.method_name} | Acquired: ${m.acquired_at} | Solvents: ${m.solvent_a} / ${m.solvent_b} (${m.flow_ml_min} mL/min)${arMeta}</p>
   ${purityBlock}
