@@ -814,14 +814,6 @@
               <span class="exp-only" style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
                 <span style="width:1px;height:16px;background:#e2e8f0;margin:0 2px;"></span>
                 <button class="btn btn-sm" id="btnCmpToolRegion" type="button" data-i18n="btnCmpSelectRegion"></button>
-                <select id="selCmpRegionRole" style="font-size:11.5px;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
-                  <option value="" selected>Region</option>
-                  <option value="SM">SM (Starting material)</option>
-                  <option value="Reagent">Reagent</option>
-                  <option value="Product">Product</option>
-                  <option value="Byproduct">Byproduct</option>
-                  <option value="Etc.">Etc.</option>
-                </select>
                 <button class="btn btn-sm" id="btnCmpToggleRegions" type="button" data-i18n="btnCmpShowRegions"></button>
                 <button class="btn btn-sm" id="btnCmpImportPeaks" type="button" data-i18n="btnCmpImportPeaks"></button>
               </span>
@@ -866,22 +858,6 @@
           <span style="font-size:11px;color:var(--muted);" id="reactionFoldHint" data-i18n="lblClickToExpand"></span>
         </div>
         <div class="collapsible-body">
-          <div class="card-subbar" style="justify-content:flex-end;gap:5px;">
-            <select id="inRpRole" style="font-size:11.5px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:#fff;color:#0f172a;font-weight:600;">
-              <option value="" selected>Region</option>
-              <option value="SM">SM</option>
-              <option value="Reagent">Reagent</option>
-              <option value="Product">Product</option>
-              <option value="Byproduct">Byproduct</option>
-              <option value="Etc.">Etc.</option>
-            </select>
-            <input type="text" id="inRpLabel" style="width:128px;" />
-            <input type="number" id="inRpStart" step="0.05" style="width:82px;" class="mono" />
-            <span>–</span>
-            <input type="number" id="inRpEnd" step="0.05" style="width:82px;" class="mono" />
-            <button class="btn btn-sm btn-teal" id="btnAddRp" data-i18n="btnAddRange"></button>
-            <button class="btn btn-sm hidden" id="btnClearRp" type="button" style="color:var(--rose);border-color:#fecdd3;background:#fff1f2;" data-i18n="menuIntClear"></button>
-          </div>
           <div id="rpChips" style="padding:8px 12px;border-bottom:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
           <div class="tbl-wrap">
             <table id="reactionTable"></table>
@@ -1082,15 +1058,15 @@ const I18N = {
     btnCmpOffReset: "겹치기 (0%)",
     cmpHintZoom: "드래그: XY 확대 · 우클릭/더블클릭: 줌 아웃 · 구간 경계선 드래그로 RT 조정",
     cmpHintZoomStable: "드래그: XY 확대 · 우클릭/더블클릭: 줌 아웃",
-    cmpHintRegion: "차트에서 피크 구간을 좌우로 드래그하면 구간이 추가됩니다 (분류 선택 가능).",
-    rpEmptyGuide: "지정된 구간이 없습니다. 위 차트에서 '+ 구간 드래그 선택'으로 피크를 드래그하거나 '피크에서 가져오기' 또는 오른쪽 수동 입력으로 SM·Product·Byproduct 구간을 설정하세요.",
+    cmpHintRegion: "차트에서 피크 구간을 좌우로 드래그하면 Region이 추가됩니다.",
+    rpEmptyGuide: "지정된 구간이 없습니다. 위 차트에서 '+ 구간 드래그 선택'으로 피크를 드래그하거나 '피크에서 가져오기'로 구간을 추가하세요.",
     rpNoneVisible: "표시 중인 구간이 없습니다. 위 구간 칩의 체크박스를 켜거나 새 구간을 추가하세요.",
     toastRpAdded: (lbl, a, b) => `구간 추가됨: ${lbl} (${a}–${b} min.)`,
     toastRpImported: (n) => `UV 피크에서 ${n}개 구간을 가져왔습니다.`,
     toastRpImportedNone: "새로 가져올 피크 구간이 없습니다.",
     toastRpCleared: "모든 비교 구간을 삭제했습니다.",
-    titleReaction: "합성 반응 모니터링 · 전환율 (Area % 비교)",
-    subReaction: "차트 드래그 또는 수동 입력으로 SM·Reagent·Product·Byproduct RT 구간을 지정하고 샘플별 면적 비율을 비교합니다.",
+    titleReaction: "반응 모니터링",
+    subReaction: "차트 드래그로 구간을 지정하고 아래에서 이름·분류(Starting material·Reagent·Product·Byproduct 등)를 편집해 샘플별 면적 비율을 비교합니다.",
     phRpLabel: "피크명 (예: Product)",
     phRpStart: "시작 RT",
     phRpEnd: "종료 RT",
@@ -1293,15 +1269,15 @@ const I18N = {
     btnCmpOffReset: "Flat (0%)",
     cmpHintZoom: "Drag: XY zoom · Right-click/dbl-click: zoom out · Drag region edges to adjust RT",
     cmpHintZoomStable: "Drag: XY zoom · Right-click/dbl-click: zoom out",
-    cmpHintRegion: "Drag horizontally over a peak to add a region (optionally choose SM/Product/etc.).",
-    rpEmptyGuide: "No regions defined yet. Use '+ Select Region' to drag over peaks above, click 'Import Peaks', or add RT windows manually.",
+    cmpHintRegion: "Drag horizontally over a peak to add a Region.",
+    rpEmptyGuide: "No regions defined yet. Use '+ Select Region' to drag over peaks above or click 'Import Peaks'.",
     rpNoneVisible: "No visible regions. Check a region chip above or add a new region.",
     toastRpAdded: (lbl, a, b) => `Region added: ${lbl} (${a}–${b} min.)`,
     toastRpImported: (n) => `Imported ${n} region(s) from UV peaks.`,
     toastRpImportedNone: "No new peak regions to import.",
     toastRpCleared: "Cleared all comparison regions.",
-    titleReaction: "Reaction Monitoring · Conversion (Area % Comparison)",
-    subReaction: "Drag on the chart or enter RT windows for SM, Reagent, Product, or Byproducts to compare Area % across runs.",
+    titleReaction: "Reaction Monitoring",
+    subReaction: "Drag on the chart to define regions, then edit names and roles (Starting material, Reagent, Product, Byproduct, etc.) below to compare Area % across runs.",
     phRpLabel: "Label (e.g. Product)",
     phRpStart: "Start RT",
     phRpEnd: "End RT",
@@ -1455,13 +1431,12 @@ const state = {
   cmpOffsetY: 0,         // 0..100 (% of trace base height)
   cmpOffsetX: 4,         // -15..15 (% of RT span per trace in diag mode)
   cmpShowRegions: false,
-  cmpNewRole: "",
   openCards: { peaks: false, target: false, reaction: false },
   reactionPeaksByFolder: {
     uploaded: [],
     example: DEFAULT_REACTION_PEAKS.map((x) => {
       const low = String(x.label || "").toLowerCase();
-      const role = low.includes("byproduct") ? "Byproduct" : low.includes("product") ? "Product" : (low.includes("sm") || low.includes("starting")) ? "SM" : (low.includes("reagent") || low.includes("reactant")) ? "Reagent" : "Etc.";
+      const role = low.includes("byproduct") ? "Byproduct" : low.includes("product") ? "Product" : (low.includes("sm") || low.includes("starting")) ? "Starting material" : (low.includes("reagent") || low.includes("reactant")) ? "Reagent" : "Etc.";
       return { ...x, role, visible: true };
     }),
   },
@@ -1476,16 +1451,17 @@ const NEUTRAL_REGION_PALETTE = [
   { fill: "rgba(20, 184, 166, 0.11)",  edge: "#0d9488", badgeBg: "#f0fdfa", badgeFg: "#0f766e", badgeBd: "#99f6e4" },
 ];
 const REGION_ROLE_STYLES = {
-  "":        { fill: "rgba(100, 116, 139, 0.12)", edge: "#64748b", badgeBg: "#f8fafc", badgeFg: "#334155", badgeBd: "#cbd5e1", defaultLabel: "Region" },
-  SM:        { fill: "rgba(37, 99, 235, 0.13)",   edge: "#2563eb", badgeBg: "#eff6ff", badgeFg: "#1d4ed8", badgeBd: "#bfdbfe", defaultLabel: "SM" },
-  Reagent:   { fill: "rgba(99, 102, 241, 0.13)",  edge: "#6366f1", badgeBg: "#eef2ff", badgeFg: "#4338ca", badgeBd: "#c7d2fe", defaultLabel: "Reagent" },
-  Product:   { fill: "rgba(16, 185, 129, 0.14)",  edge: "#059669", badgeBg: "#ecfdf5", badgeFg: "#047857", badgeBd: "#a7f3d0", defaultLabel: "Product" },
-  Byproduct: { fill: "rgba(225, 29, 72, 0.12)",   edge: "#e11d48", badgeBg: "#fff1f2", badgeFg: "#be123c", badgeBd: "#fecdd3", defaultLabel: "Byproduct" },
-  "Etc.":    { fill: "rgba(245, 158, 11, 0.15)",  edge: "#d97706", badgeBg: "#fffbeb", badgeFg: "#b45309", badgeBd: "#fde68a", defaultLabel: "Etc." },
+  "":                  { fill: "rgba(100, 116, 139, 0.12)", edge: "#64748b", badgeBg: "#f8fafc", badgeFg: "#334155", badgeBd: "#cbd5e1", defaultLabel: "Region" },
+  "Starting material": { fill: "rgba(37, 99, 235, 0.13)",   edge: "#2563eb", badgeBg: "#eff6ff", badgeFg: "#1d4ed8", badgeBd: "#bfdbfe", defaultLabel: "Starting material" },
+  Reagent:             { fill: "rgba(99, 102, 241, 0.13)",  edge: "#6366f1", badgeBg: "#eef2ff", badgeFg: "#4338ca", badgeBd: "#c7d2fe", defaultLabel: "Reagent" },
+  Product:             { fill: "rgba(16, 185, 129, 0.14)",  edge: "#059669", badgeBg: "#ecfdf5", badgeFg: "#047857", badgeBd: "#a7f3d0", defaultLabel: "Product" },
+  Byproduct:           { fill: "rgba(225, 29, 72, 0.12)",   edge: "#e11d48", badgeBg: "#fff1f2", badgeFg: "#be123c", badgeBd: "#fecdd3", defaultLabel: "Byproduct" },
+  "Etc.":              { fill: "rgba(245, 158, 11, 0.15)",  edge: "#d97706", badgeBg: "#fffbeb", badgeFg: "#b45309", badgeBd: "#fde68a", defaultLabel: "Etc." },
 };
 function getRegionStyle(role, idx = 0) {
   if (!role) return { ...NEUTRAL_REGION_PALETTE[idx % NEUTRAL_REGION_PALETTE.length], defaultLabel: "Region" };
-  return REGION_ROLE_STYLES[role] || REGION_ROLE_STYLES[""];
+  const normRole = role === "SM" ? "Starting material" : role;
+  return REGION_ROLE_STYLES[normRole] || REGION_ROLE_STYLES[""];
 }
 function getActiveRegions(folder = state.activeFolder) {
   if (!state.reactionPeaksByFolder[folder]) state.reactionPeaksByFolder[folder] = [];
@@ -1594,9 +1570,6 @@ function applyLanguage(lang) {
   document.getElementById("eicEmptyHint").textContent = t("eicEmptyHint");
   document.getElementById("inCompQuery").placeholder = t("phCompQuery");
   document.getElementById("inIsoRt").placeholder = t("phIsoRt");
-  document.getElementById("inRpLabel").placeholder = t("phRpLabel");
-  document.getElementById("inRpStart").placeholder = t("phRpStart");
-  document.getElementById("inRpEnd").placeholder = t("phRpEnd");
 
   const pBar = document.getElementById("compPresetsBar");
   pBar.innerHTML = `<span style="color:var(--muted);">${t("quickExamples")}</span>` +
@@ -3432,11 +3405,9 @@ function syncCmpToolbar() {
   const bReg = document.getElementById("btnCmpToolRegion");
   const bShow = document.getElementById("btnCmpToggleRegions");
   const hint = document.getElementById("cmpModeHint");
-  const selRole = document.getElementById("selCmpRegionRole");
   if (bZoom) bZoom.className = "btn btn-sm" + (state.cmpTool === "zoom" ? " btn-dark" : "");
   if (bReg) bReg.className = "btn btn-sm" + (state.cmpTool === "select_region" ? " btn-teal" : "");
   if (bShow) bShow.classList.toggle("btn-toggle-on", state.cmpShowRegions);
-  if (selRole) selRole.value = state.cmpNewRole;
   if (hint) {
     if (EDITION === "stable") hint.textContent = t("cmpHintZoomStable");
     else hint.textContent = state.cmpTool === "select_region" ? t("cmpHintRegion") : t("cmpHintZoom");
@@ -3495,8 +3466,6 @@ function renderCompareTab(cmpDragBox = null) {
   if (EDITION !== "stable") {
     const cntBadge = document.getElementById("rpCountBadge");
     if (cntBadge) cntBadge.textContent = String(folderRegions.length);
-    const clearBtn = document.getElementById("btnClearRp");
-    if (clearBtn) clearBtn.classList.toggle("hidden", folderRegions.length === 0);
     const chipsEl = document.getElementById("rpChips");
     if (chipsEl) {
       if (!folderRegions.length) {
@@ -3504,7 +3473,7 @@ function renderCompareTab(cmpDragBox = null) {
       } else {
         const roles = [
           { val: "", txt: "Region" },
-          { val: "SM", txt: "SM" },
+          { val: "Starting material", txt: "Starting material" },
           { val: "Reagent", txt: "Reagent" },
           { val: "Product", txt: "Product" },
           { val: "Byproduct", txt: "Byproduct" },
@@ -3514,13 +3483,14 @@ function renderCompareTab(cmpDragBox = null) {
           const st = getRegionStyle(rp.role, rIdx);
           const on = rp.visible !== false;
           const escLabel = String(rp.label || "").replace(/"/g, "&quot;");
+          const curRole = rp.role === "SM" ? "Starting material" : (rp.role || "");
           return `<span class="chip" style="background:${on ? st.badgeBg : '#f8fafc'};border-color:${on ? st.badgeBd : '#e2e8f0'};opacity:${on ? 1 : 0.55};padding:3px 7px;gap:5px;">
             <input type="checkbox" ${on ? "checked" : ""} onchange="toggleRpVisible('${rp.id}', this.checked)" style="cursor:pointer;margin:0;" title="Show/Hide" />
             <span style="width:7px;height:7px;border-radius:50%;background:${st.edge};display:inline-block;flex-shrink:0;"></span>
             <select onchange="updateRpRole('${rp.id}', this.value)" style="font-size:10.5px;font-weight:700;color:${st.badgeFg};background:transparent;border:none;outline:none;cursor:pointer;padding:0;">
-              ${roles.map((rl) => `<option value="${rl.val}" ${(rp.role || "") === rl.val ? "selected" : ""}>${rl.txt}</option>`).join("")}
+              ${roles.map((rl) => `<option value="${rl.val}" ${curRole === rl.val ? "selected" : ""}>${rl.txt}</option>`).join("")}
             </select>
-            <input type="text" value="${escLabel}" onchange="updateRpLabel('${rp.id}', this.value)" style="font-size:11px;font-weight:600;color:#0f172a;background:rgba(255,255,255,0.65);border:1px solid transparent;border-radius:4px;padding:1px 4px;width:86px;" onfocus="this.style.borderColor='#94a3b8';this.style.background='#fff';" onblur="this.style.borderColor='transparent';this.style.background='rgba(255,255,255,0.65)';" />
+            <input type="text" value="${escLabel}" onchange="updateRpLabel('${rp.id}', this.value)" style="font-size:11px;font-weight:600;color:#0f172a;background:rgba(255,255,255,0.65);border:1px solid transparent;border-radius:4px;padding:1px 4px;width:118px;" onfocus="this.style.borderColor='#94a3b8';this.style.background='#fff';" onblur="this.style.borderColor='transparent';this.style.background='rgba(255,255,255,0.65)';" />
             <span class="mono" style="font-size:10.5px;color:#475569;">(${rp.rt_start.toFixed(2)}–${rp.rt_end.toFixed(2)} min.)</span>
             <button class="chip-x" onclick="deleteRp('${rp.id}')" title="Delete">✕</button>
           </span>`;
@@ -3634,7 +3604,7 @@ function renderCompareTab(cmpDragBox = null) {
           ctx.stroke();
           ctx.setLineDash([]);
           if (idx === 0) {
-            if (rp.role || !isGenericRegionLabel(rp.label)) {
+            if (rp.label) {
               const midX = (a + b) / 2;
               const lblY = top + (rIdx % 2 === 0 ? 13 : 27);
               ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
@@ -3716,7 +3686,7 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.strokeRect(ax, ay, bx - ax, by - ay);
         ctx.setLineDash([]);
       } else {
-        const st = getRegionStyle(state.cmpNewRole, folderRegions.length);
+        const st = getRegionStyle("", folderRegions.length);
         ctx.fillStyle = st.fill;
         ctx.fillRect(ax, padT, bx - ax, plotH);
         ctx.strokeStyle = st.edge; ctx.lineWidth = 1.4; ctx.setLineDash([4, 2]);
@@ -3724,10 +3694,10 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.setLineDash([]);
         if (bx - ax > 8) {
           const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
-          const prefix = state.cmpNewRole ? `${state.cmpNewRole}: ` : "";
+          const previewLbl = makeUniqueRegionLabel("", folderRegions);
           ctx.font = "700 10.5px ui-monospace, monospace";
           ctx.fillStyle = st.badgeFg; ctx.textAlign = "center";
-          ctx.fillText(`${prefix}${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
+          ctx.fillText(`${previewLbl}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
         }
       }
     }
@@ -3751,7 +3721,7 @@ function renderCompareTab(cmpDragBox = null) {
     const pxToY = (py) => yMin + (padT + plotH - py) / Math.max(1, plotH) * (yMax - yMin);
     lanes.push({ idx: 0, top: padT, bot: padT + plotH, yMin, yMax, yToPx, pxToY });
 
-    // Region bands (aligned to trace 0 RT frame; show label pill only if role chosen or custom label set)
+    // Region bands (aligned to trace 0 RT frame)
     if (EDITION !== "stable" && state.cmpShowRegions && visibleRegions.length) {
       ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, plotW, plotH); ctx.clip();
       visibleRegions.forEach((rp, idx) => {
@@ -3767,7 +3737,7 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.moveTo(b, padT); ctx.lineTo(b, padT + plotH);
         ctx.stroke();
         ctx.setLineDash([]);
-        if (rp.role || !isGenericRegionLabel(rp.label)) {
+        if (rp.label) {
           const midX = (a + b) / 2;
           const lblY = padT + (idx % 2 === 0 ? 13 : 27);
           ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
@@ -3872,7 +3842,7 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.strokeRect(ax, ay, bx - ax, by - ay);
         ctx.setLineDash([]);
       } else {
-        const st = getRegionStyle(state.cmpNewRole, folderRegions.length);
+        const st = getRegionStyle("", folderRegions.length);
         ctx.fillStyle = st.fill;
         ctx.fillRect(ax, padT, bx - ax, plotH);
         ctx.strokeStyle = st.edge; ctx.lineWidth = 1.4; ctx.setLineDash([4, 2]);
@@ -3880,10 +3850,10 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.setLineDash([]);
         if (bx - ax > 8) {
           const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
-          const prefix = state.cmpNewRole ? `${state.cmpNewRole}: ` : "";
+          const previewLbl = makeUniqueRegionLabel("", folderRegions);
           ctx.font = "700 10.5px ui-monospace, monospace";
           ctx.fillStyle = st.badgeFg; ctx.textAlign = "center";
-          ctx.fillText(`${prefix}${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
+          ctx.fillText(`${previewLbl}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
         }
       }
     }
@@ -5702,24 +5672,6 @@ async function boot() {
       renderCompareTab();
     };
   });
-  document.getElementById("btnAddRp").onclick = () => {
-    const s = parseFloat(document.getElementById("inRpStart").value), e = parseFloat(document.getElementById("inRpEnd").value);
-    if (Number.isNaN(s) || Number.isNaN(e) || Math.abs(e - s) < 0.01) return;
-    const role = document.getElementById("inRpRole")?.value || "";
-    const list = getActiveRegions();
-    const lbl = document.getElementById("inRpLabel").value.trim() || makeUniqueRegionLabel(role, list);
-    const rt0 = +Math.min(s, e).toFixed(2), rt1 = +Math.max(s, e).toFixed(2);
-    list.push({ id: "rp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), role, label: lbl, rt_start: rt0, rt_end: rt1, visible: true });
-    state.cmpShowRegions = true;
-    document.getElementById("inRpLabel").value = ""; document.getElementById("inRpStart").value = ""; document.getElementById("inRpEnd").value = "";
-    renderCompareTab();
-    toast(t("toastRpAdded")(lbl, rt0.toFixed(2), rt1.toFixed(2)));
-  };
-  document.getElementById("btnClearRp").onclick = () => {
-    setActiveRegions([]);
-    renderCompareTab();
-    toast(t("toastRpCleared"));
-  };
   wireDropdown("btnCmpToolZoom", "menuCmpZoom");
   document.getElementById("btnCmpToolZoom").addEventListener("click", () => { state.cmpTool = "zoom"; syncCmpToolbar(); });
   document.getElementById("btnCmpZoomOut").onclick = () => {
@@ -5729,13 +5681,6 @@ async function boot() {
     renderCompareTab();
   };
   document.getElementById("btnCmpToolRegion").onclick = () => { state.cmpTool = "select_region"; syncCmpToolbar(); };
-  document.getElementById("selCmpRegionRole").onchange = (e) => {
-    state.cmpNewRole = e.target.value;
-    const inRole = document.getElementById("inRpRole");
-    if (inRole) inRole.value = state.cmpNewRole;
-    state.cmpTool = "select_region";
-    syncCmpToolbar();
-  };
   document.getElementById("btnCmpToggleRegions").onclick = () => {
     state.cmpShowRegions = !state.cmpShowRegions;
     renderCompareTab();
@@ -5908,7 +5853,7 @@ async function boot() {
       if (mode === "select_region" && EDITION !== "stable") {
         if (rt1 - rt0 < 0.02) { renderCompareTab(); return; }
         const list = getActiveRegions();
-        const role = state.cmpNewRole || "";
+        const role = "";
         const lbl = makeUniqueRegionLabel(role, list);
         list.push({
           id: "rp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),

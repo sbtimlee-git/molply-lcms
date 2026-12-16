@@ -318,13 +318,13 @@ def main() -> None:
     # Default: Public GitHub Pages builds with clean synthetic Suzuki coupling demo
     demo_runs = build_synthetic_demo_runs()
     demo_presets = [
-        {"type": "Starting material", "name": "4-Bromoacetophenone (SM)", "query": "C8H7BrO", "btnKo": "반응물 C8H7BrO (Br)", "btnEn": "SM: C8H7BrO (Br)", "mz": 198.98},
+        {"type": "Starting material", "name": "4-Bromoacetophenone (Starting material)", "query": "C8H7BrO", "btnKo": "반응물 C8H7BrO (Br)", "btnEn": "Starting material: C8H7BrO (Br)", "mz": 198.98},
         {"type": "Product", "name": "4-Phenylacetophenone (Product)", "query": "C14H12O", "btnKo": "생성물 C14H12O", "btnEn": "Product: C14H12O", "mz": 197.10},
-        {"type": "Starting material", "name": "SM (SMILES)", "query": "CC(=O)c1ccc(Br)cc1", "btnKo": "SMILES 예시 (Br)", "btnEn": "SMILES Example (Br)", "mz": 198.98},
+        {"type": "Starting material", "name": "Starting material (SMILES)", "query": "CC(=O)c1ccc(Br)cc1", "btnKo": "SMILES 예시 (Br)", "btnEn": "SMILES Example (Br)", "mz": 198.98},
         {"type": "Byproduct", "name": "Byproduct (C16H14O2)", "query": "C16H14O2", "btnKo": "부산물 C16H14O2", "btnEn": "Byproduct: C16H14O2", "mz": 239.11},
     ]
     demo_rp = [
-        {"id": "rp1", "label": "SM (4-Br)", "rt_start": 5.20, "rt_end": 5.65},
+        {"id": "rp1", "label": "Starting material (4-Br)", "rt_start": 5.20, "rt_end": 5.65},
         {"id": "rp2", "label": "Product", "rt_start": 7.60, "rt_end": 8.10},
         {"id": "rp3", "label": "Byproduct", "rt_start": 9.35, "rt_end": 9.85},
     ]
