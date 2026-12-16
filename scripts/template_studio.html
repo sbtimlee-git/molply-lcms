@@ -769,8 +769,12 @@
               <button class="btn btn-sm btn-dark" id="btnCmpOverlay" data-i18n="btnOverlay"></button>
               <button class="btn btn-sm" id="btnCmpStacked" data-i18n="btnStacked"></button>
             </div>
-            <label style="cursor:pointer;"><input type="checkbox" id="chkCmpNorm" checked /> <span data-i18n="lblNormalize"></span></label>
-            <label style="cursor:pointer;"><input type="checkbox" id="chkCmpBL" checked /> <span data-i18n="lblBaselineCorrect"></span></label>
+            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+              <strong style="font-size:12px;color:#475569;" data-i18n="lblNormalizeMode"></strong>
+              <button class="btn btn-sm btn-primary cmp-norm-btn" data-norm="none" data-i18n="normNone"></button>
+              <button class="btn btn-sm cmp-norm-btn" data-norm="max" data-i18n="normMax"></button>
+              <button class="btn btn-sm cmp-norm-btn" data-norm="area" data-i18n="normArea"></button>
+            </div>
           </div>
         </div>
       </div>
@@ -1048,7 +1052,10 @@ const I18N = {
     lblCmpSignal: "비교 신호:",
     btnOverlay: "겹쳐보기 (Overlay)",
     btnStacked: "스택 (Stacked)",
-    lblNormalize: "정규화 (0–100%)",
+    lblNormalizeMode: "정규화:",
+    normNone: "끔",
+    normMax: "최대 피크 100%",
+    normArea: "총 면적 100",
     lblCompareSamples: "비교 대상:",
     btnCmpSelectRegion: "+ 구간 드래그 선택",
     btnCmpShowRegions: "구간 표시",
@@ -1256,7 +1263,10 @@ const I18N = {
     lblCmpSignal: "Signal:",
     btnOverlay: "Overlay",
     btnStacked: "Stacked",
-    lblNormalize: "Normalize (0–100%)",
+    lblNormalizeMode: "Normalize:",
+    normNone: "Off",
+    normMax: "Max 100%",
+    normArea: "Area = 100",
     lblCompareSamples: "Runs:",
     btnCmpSelectRegion: "+ Select Region",
     btnCmpShowRegions: "Show Regions",
@@ -1421,8 +1431,7 @@ const state = {
   eicTargets: [],
   cmpSig: "UV",
   cmpMode: "overlay",
-  cmpNorm: true,
-  cmpBL: true,
+  cmpNormMode: "none",   // "none" | "max" | "area"
   cmpMz: BUILD_PRESETS[0]?.mz || 198.98,
   cmpTol: 0.5,
   cmpTool: "zoom",       // "zoom" | "select_region"
@@ -3518,13 +3527,35 @@ function renderCompareTab(cmpDragBox = null) {
     return;
   }
 
+  const isMaxNorm = state.cmpNormMode === "max";
   const traces = activeRuns.map((run, idx) => {
     let rt = [], y = [];
-    if (state.cmpSig === "UV" && run.uv) { rt = run.uv.rt; y = processSignal(run.uv.intensity, state.cmpBL, 0).y; }
-    else if (state.cmpSig === "TIC" && run.ms) { rt = run.ms.rt.map((x) => x - state.msDelayMin); y = processSignal(run.ms.tic, state.cmpBL, 0).y; }
+    if (state.cmpSig === "UV" && run.uv) { rt = run.uv.rt; y = processSignal(run.uv.intensity, state.baselineCorrect, 0).y; }
+    else if (state.cmpSig === "TIC" && run.ms) { rt = run.ms.rt.map((x) => x - state.msDelayMin); y = processSignal(run.ms.tic, state.baselineCorrect, 0).y; }
     else if (state.cmpSig === "BPC" && run.ms) { rt = run.ms.rt.map((x) => x - state.msDelayMin); y = run.ms.bpc.slice(); }
     else if (state.cmpSig === "EIC" && run.ms) { const e = extractEICJS(run.ms, state.cmpMz, state.cmpTol, state.msDelayMin, 0); rt = e.rt; y = e.intensity; }
-    if (state.cmpNorm && y.length) { const mx = Math.max(...y, 1e-9); y = y.map((v) => v / mx * 100); }
+    if (state.cmpNormMode === "max" && y.length) {
+      const mx = Math.max(...y, 1e-9);
+      y = y.map((v) => v / mx * 100);
+    } else if (state.cmpNormMode === "area" && y.length > 1 && rt.length === y.length) {
+      let minVal = 0;
+      if (!state.baselineCorrect) {
+        minVal = Math.min(...y);
+        if (!Number.isFinite(minVal) || minVal < 0) minVal = 0;
+      }
+      let totalArea = 0;
+      for (let i = 0; i < y.length - 1; i++) {
+        const dt = rt[i + 1] - rt[i];
+        if (dt <= 0) continue;
+        const v0 = Math.max(0, y[i] - minVal);
+        const v1 = Math.max(0, y[i + 1] - minVal);
+        totalArea += 0.5 * (v0 + v1) * dt;
+      }
+      if (totalArea > 1e-9) {
+        const scale = 100 / totalArea;
+        y = y.map((v) => (v - minVal) * scale);
+      }
+    }
     return { run, rt, y, color: PALETTE[idx % PALETTE.length] };
   });
 
@@ -3534,7 +3565,7 @@ function renderCompareTab(cmpDragBox = null) {
   const rtEnd = state.cmpZoomX ? Math.min(fullX1, state.cmpZoomX[1]) : fullX1;
   const rtSpan = Math.max(1e-6, rtEnd - rtStart);
   const rawMax = Math.max(...traces.flatMap((tr) => tr.y.length ? [Math.max(...tr.y)] : [1]), 1);
-  const baseMax = state.cmpNorm ? 100 : rawMax;
+  const baseMax = isMaxNorm ? 100 : rawMax;
   const regionHandles = [];
   const lanes = [];
 
@@ -3550,8 +3581,8 @@ function renderCompareTab(cmpDragBox = null) {
 
     const [yMin, yMax] = state.cmpZoomY
       ? [state.cmpZoomY[0], state.cmpZoomY[1]]
-      : (state.cmpNorm ? [0, 108] : [0, rawMax * 1.12]);
-    const yTicks = (!state.cmpZoomY && state.cmpNorm)
+      : (isMaxNorm ? [0, 108] : [0, rawMax * 1.12]);
+    const yTicks = (!state.cmpZoomY && isMaxNorm)
       ? [0, 50, 100]
       : niceTicks(yMin, yMax, laneH < 95 ? 3 : 4).filter((v) => v <= yMax + 1e-6);
 
@@ -3600,14 +3631,14 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.restore();
       }
 
-      // Grid & independent repeating Y ticks (0 - 100 per lane!)
+      // Grid & independent repeating Y ticks per lane
       ctx.strokeStyle = "#f1f5f9"; ctx.lineWidth = 1;
       for (const yt of yTicks) {
         const py = yToPx(yt);
         if (py < top - 1 || py > bot + 1) continue;
         ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
         ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
-        const lbl = (!state.cmpZoomY && state.cmpNorm) ? String(Math.round(yt)) : fmtNum(yt);
+        const lbl = (!state.cmpZoomY && isMaxNorm) ? String(Math.round(yt)) : fmtNum(yt);
         ctx.fillText(lbl, padL - 6, py + 3);
       }
       for (const xt of xTicks) {
@@ -3735,13 +3766,13 @@ function renderCompareTab(cmpDragBox = null) {
     // Y grid & labels (when offset > 0 and not zoomed, show trace-0 true scale + colored baseline markers instead of fake additive totals)
     ctx.strokeStyle = "#f1f5f9"; ctx.lineWidth = 1;
     if (yStep > 0 && !state.cmpZoomY) {
-      const refTicks = state.cmpNorm ? [0, 50, 100] : niceTicks(0, baseMax, 3);
+      const refTicks = isMaxNorm ? [0, 50, 100] : niceTicks(0, baseMax, 3);
       for (const yt of refTicks) {
         const py = yToPx(yt);
         if (py < padT || py > padT + plotH) continue;
         ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
         ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
-        ctx.fillText(state.cmpNorm ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + 3);
+        ctx.fillText(isMaxNorm ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + 3);
       }
       traces.forEach((tr, idx) => {
         if (idx === 0) return;
@@ -3751,13 +3782,13 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.beginPath(); ctx.arc(padL - 8, py, 3, 0, Math.PI * 2); ctx.fill();
       });
     } else {
-      const yTicks = (!state.cmpZoomY && state.cmpNorm) ? [0, 25, 50, 75, 100] : niceTicks(yMin, yMax, 5);
+      const yTicks = (!state.cmpZoomY && isMaxNorm) ? [0, 25, 50, 75, 100] : niceTicks(yMin, yMax, 5);
       for (const yt of yTicks) {
         const py = yToPx(yt);
         if (py < padT - 1 || py > padT + plotH + 1) continue;
         ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
         ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
-        ctx.fillText((!state.cmpZoomY && state.cmpNorm) ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + 3);
+        ctx.fillText((!state.cmpZoomY && isMaxNorm) ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + 3);
       }
     }
 
@@ -5637,8 +5668,14 @@ async function boot() {
     document.getElementById("btnCmpOverlay").className = "btn btn-sm";
     renderCompareTab();
   };
-  document.getElementById("chkCmpNorm").onchange = (e) => { state.cmpNorm = e.target.checked; state.cmpZoomY = null; renderCompareTab(); };
-  document.getElementById("chkCmpBL").onchange = (e) => { state.cmpBL = e.target.checked; state.cmpZoomY = null; renderCompareTab(); };
+  document.querySelectorAll(".cmp-norm-btn").forEach((b) => {
+    b.onclick = () => {
+      state.cmpNormMode = b.dataset.norm;
+      state.cmpZoomY = null;
+      document.querySelectorAll(".cmp-norm-btn").forEach((x) => x.className = "btn btn-sm cmp-norm-btn" + (x === b ? " btn-primary" : ""));
+      renderCompareTab();
+    };
+  });
   document.getElementById("btnAddRp").onclick = () => {
     const s = parseFloat(document.getElementById("inRpStart").value), e = parseFloat(document.getElementById("inRpEnd").value);
     if (Number.isNaN(s) || Number.isNaN(e) || Math.abs(e - s) < 0.01) return;
