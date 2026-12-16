@@ -795,7 +795,7 @@
 
       <div id="cmpSamplePills" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
 
-      <div class="card">
+      <div class="card allow-overflow">
         <div class="card-head" style="gap:8px;padding:7px 12px;flex-direction:column;align-items:stretch;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
@@ -810,11 +810,10 @@
                   </button>
                 </div>
               </div>
-              <button class="btn btn-sm" id="btnCmpResetZoom" type="button" data-i18n="btnResetZoom"></button>
-              <span class="exp-only" style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <span style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
                 <span style="width:1px;height:16px;background:#e2e8f0;margin:0 2px;"></span>
-                <button class="btn btn-sm" id="btnCmpToolRegion" type="button" data-i18n="btnCmpSelectRegion"></button>
                 <button class="btn btn-sm" id="btnCmpToggleRegions" type="button" data-i18n="btnCmpShowRegions"></button>
+                <button class="btn btn-sm" id="btnCmpToolRegion" type="button" data-i18n="btnCmpSelectRegion"></button>
                 <button class="btn btn-sm" id="btnCmpImportPeaks" type="button" data-i18n="btnCmpImportPeaks"></button>
               </span>
             </div>
@@ -845,7 +844,7 @@
         </div>
       </div>
 
-      <div class="card exp-only collapsible-card collapsed" id="reactionMonCard">
+      <div class="card collapsible-card collapsed" id="reactionMonCard">
         <div class="card-head collapsible-head" onclick="toggleCardCollapse('reaction')">
           <div>
             <div class="card-title">
@@ -3409,8 +3408,7 @@ function syncCmpToolbar() {
   if (bReg) bReg.className = "btn btn-sm" + (state.cmpTool === "select_region" ? " btn-teal" : "");
   if (bShow) bShow.classList.toggle("btn-toggle-on", state.cmpShowRegions);
   if (hint) {
-    if (EDITION === "stable") hint.textContent = t("cmpHintZoomStable");
-    else hint.textContent = state.cmpTool === "select_region" ? t("cmpHintRegion") : t("cmpHintZoom");
+    hint.textContent = state.cmpTool === "select_region" ? t("cmpHintRegion") : t("cmpHintZoom");
   }
   const offBar = document.getElementById("cmpOffsetBar");
   if (offBar) offBar.classList.toggle("hidden", state.cmpMode !== "overlay");
@@ -3463,7 +3461,7 @@ function renderCompareTab(cmpDragBox = null) {
         }).join("")
       : `<span style="font-size:12px;color:#94a3b8;">${emptyMsg}</span>`);
 
-  if (EDITION !== "stable") {
+  {
     const cntBadge = document.getElementById("rpCountBadge");
     if (cntBadge) cntBadge.textContent = String(folderRegions.length);
     const chipsEl = document.getElementById("rpChips");
@@ -3588,7 +3586,7 @@ function renderCompareTab(cmpDragBox = null) {
       lanes.push({ idx, top, bot, yMin, yMax, yToPx, pxToY });
 
       // Region bands inside each lane (show label pill only if role chosen or custom label set)
-      if (EDITION !== "stable" && state.cmpShowRegions && visibleRegions.length) {
+      if (state.cmpShowRegions && visibleRegions.length) {
         ctx.save(); ctx.beginPath(); ctx.rect(padL, top, plotW, laneH); ctx.clip();
         visibleRegions.forEach((rp, rIdx) => {
           const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
@@ -3722,7 +3720,7 @@ function renderCompareTab(cmpDragBox = null) {
     lanes.push({ idx: 0, top: padT, bot: padT + plotH, yMin, yMax, yToPx, pxToY });
 
     // Region bands (aligned to trace 0 RT frame)
-    if (EDITION !== "stable" && state.cmpShowRegions && visibleRegions.length) {
+    if (state.cmpShowRegions && visibleRegions.length) {
       ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, plotW, plotH); ctx.clip();
       visibleRegions.forEach((rp, idx) => {
         const a = xToPx(rp.rt_start), b = xToPx(rp.rt_end);
@@ -3861,7 +3859,7 @@ function renderCompareTab(cmpDragBox = null) {
     lastCmpGeom = { mode: "overlay", padL, padT, plotW, plotH, x0: plotX0, x1: plotX1, fullX1, xToPx, pxToX, regionHandles, lanes };
   }
 
-  if (EDITION !== "stable" && tbl) {
+  if (tbl) {
     if (!visibleRegions.length) {
       tbl.innerHTML = `<tbody><tr><td style="text-align:center;color:#94a3b8;padding:14px;font-size:12px;">${folderRegions.length ? t("rpNoneVisible") : t("rpEmptyGuide")}</td></tr></tbody>`;
     } else {
@@ -5685,11 +5683,6 @@ async function boot() {
     state.cmpShowRegions = !state.cmpShowRegions;
     renderCompareTab();
   };
-  document.getElementById("btnCmpResetZoom").onclick = () => {
-    state.cmpZoomX = null;
-    state.cmpZoomY = null;
-    renderCompareTab();
-  };
   document.getElementById("btnCmpOffY").onclick = () => {
     state.cmpOffsetType = "y";
     state.cmpZoomY = null;
@@ -5765,7 +5758,7 @@ async function boot() {
     };
 
     const findEdgeHit = (x, y) => {
-      if (EDITION === "stable" || !state.cmpShowRegions || !lastCmpGeom) return null;
+      if (!state.cmpShowRegions || !lastCmpGeom) return null;
       const g = lastCmpGeom;
       if (y < g.padT || y > g.padT + g.plotH) return null;
       let best = null, bestD = 7;
@@ -5789,7 +5782,7 @@ async function boot() {
         e.preventDefault();
         return;
       }
-      const mode = EDITION === "stable" ? "zoom" : state.cmpTool;
+      const mode = state.cmpTool;
       const lane = findLaneAt(y) || g.lanes[0] || null;
       cmpDrag = { mode, x0: x, y0: y, x1: x, y1: y, lane };
       e.preventDefault();
@@ -5850,7 +5843,7 @@ async function boot() {
       if (dx < 6 && dy < 6) { renderCompareTab(); return; }
       const rt0 = +Math.max(0, g.pxToX(ax)).toFixed(2);
       const rt1 = +Math.min(g.fullX1, g.pxToX(bx)).toFixed(2);
-      if (mode === "select_region" && EDITION !== "stable") {
+      if (mode === "select_region") {
         if (rt1 - rt0 < 0.02) { renderCompareTab(); return; }
         const list = getActiveRegions();
         const role = "";
