@@ -747,6 +747,81 @@
           <div id="isoChips" style="padding:8px 12px;border-top:1px solid #f1f5f9;background:#f8fafc;display:flex;flex-wrap:wrap;gap:6px;font-size:11px;" class="mono"></div>
         </div>
       </div>
+
+      <!-- REACTION STRUCTURE DRAWING & AUTO-MATCH (MOLPLY IFRAME - DEV) -->
+      <div class="card dev-only collapsible-card collapsed" id="rxnDrawCard">
+        <div class="card-head collapsible-head" onclick="toggleCardCollapse('rxnDraw')">
+          <div>
+            <div class="card-title">
+              <span class="collapse-caret" id="caretRxnDraw">▸</span>
+              <span data-i18n="titleRxnDraw"></span>
+              <span class="badge mono" id="rxnCountBadge">0</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);padding-left:18px;" data-i18n="subRxnDraw"></div>
+          </div>
+          <span style="font-size:11px;color:var(--muted);" id="rxnDrawFoldHint" data-i18n="lblClickToExpand"></span>
+        </div>
+        <div class="collapsible-body">
+          <div class="card-subbar" style="gap:8px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;">
+              <select id="selRxnPol" style="padding:4px 7px;">
+                <option value="Positive">ESI+ Positive</option>
+                <option value="Negative">ESI- Negative</option>
+                <option value="Both">Both (+/-)</option>
+              </select>
+              <span style="color:var(--muted);">±m/z</span>
+              <input type="number" id="inRxnTol" value="0.5" step="0.1" style="width:58px;" class="mono" />
+              <button class="btn btn-sm btn-primary" id="btnRunRxnMatch" type="button" data-i18n="btnRunRxnMatch"></button>
+              <button class="btn btn-sm hidden" id="btnLoadRxnExample" type="button" data-i18n="btnLoadRxnExample"></button>
+              <button class="btn btn-sm" id="btnToggleMolplyEditor" type="button" data-i18n="btnHideEditor"></button>
+            </div>
+            <span class="badge mono" id="rxnSyncStatus" style="font-size:10.5px;">MolPly</span>
+          </div>
+
+          <div id="molplyEditorWrap" style="padding:10px 12px;border-bottom:1px solid #f1f5f9;background:#f8fafc;">
+            <div style="font-size:11px;color:#475569;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span data-i18n="rxnDrawGuide"></span>
+              <a href="https://sbtimlee-git.github.io/molply/" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;font-weight:600;font-size:11px;">MolPly ↗</a>
+            </div>
+            <iframe
+              id="molplyFrame"
+              data-src="https://sbtimlee-git.github.io/molply/?embed=1"
+              title="MolPly Reaction Structure Editor"
+              style="width:100%;height:500px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;display:block;"
+              allow="clipboard-read; clipboard-write"
+            ></iframe>
+          </div>
+
+          <div id="rxnMatchResults" style="padding:10px 12px;">
+            <div id="rxnEmptyHint" style="font-size:12px;color:#64748b;text-align:center;padding:12px 6px;" data-i18n="rxnEmptyHint"></div>
+            <div id="rxnSummaryBar" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+              <div id="rxnSummaryStats" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;"></div>
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" id="btnRxnApplyNames" type="button" data-i18n="btnRxnApplyNames"></button>
+                <button class="btn btn-sm" id="btnRxnAddAllEics" type="button" style="color:var(--rose);border-color:#fecdd3;background:#fff1f2;" data-i18n="btnRxnAddAllEics"></button>
+                <button class="btn btn-sm btn-teal" id="btnRxnSendMonitor" type="button" data-i18n="btnRxnSendMonitor"></button>
+              </div>
+            </div>
+            <div class="tbl-wrap hidden" id="rxnTableWrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colRxnRole" style="width:132px;"></th>
+                    <th data-i18n="colRxnCompound"></th>
+                    <th data-i18n="colRxnMass"></th>
+                    <th data-i18n="colDetected"></th>
+                    <th data-i18n="colRxnPeakRt"></th>
+                    <th data-i18n="colRxnAdducts"></th>
+                    <th data-i18n="colRxnIso"></th>
+                    <th style="text-align:right;" data-i18n="colAction"></th>
+                  </tr>
+                </thead>
+                <tbody id="rxnTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 3: COMPARE & REACTION -->
@@ -1115,6 +1190,35 @@ const I18N = {
     errIsoNeedFormula: "동위원소 패턴은 분자식 또는 SMILES가 필요합니다.",
     formulaPrefix: "분자식",
     bgSubtracted: "배경 차감",
+    titleRxnDraw: "반응 구조 그리기 · 자동 매칭 (MolPly)",
+    subRxnDraw: "MolPly에서 반응식(Starting material · Reagent · Product 등)을 그리면 LC-MS에서 각 화합물의 Mass(Adduct)와 피크를 자동 매칭합니다.",
+    btnRunRxnMatch: "반응 자동 매칭",
+    btnLoadRxnExample: "예시 반응 불러오기 (Suzuki)",
+    btnHideEditor: "에디터 접기",
+    btnShowEditor: "에디터 펼치기",
+    rxnDrawGuide: "팁: 반응 화살표(→) 왼쪽 = Starting material, 위/아래 = Reagent, 오른쪽 = Product/Byproduct로 자동 분류됩니다. 역할·이름은 아래 표에서 수정할 수 있습니다.",
+    rxnEmptyHint: "위 MolPly 에디터에서 반응 구조(화합물 + 화살표)를 그리면 Starting material · Reagent · Product 등의 Mass 존재 여부를 자동 매칭합니다.",
+    btnRxnApplyNames: "피크 이름 자동 적용",
+    btnRxnAddAllEics: "검출 EIC 전체 추가",
+    btnRxnSendMonitor: "반응 모니터링으로 보내기",
+    colRxnRole: "역할",
+    colRxnCompound: "화합물",
+    colRxnMass: "분자식 · Mass",
+    colRxnPeakRt: "매칭 피크 / RT",
+    colRxnAdducts: "검출 Adduct (m/z)",
+    colRxnIso: "동위원소",
+    rxnStatusReady: (n, a) => `MolPly 연결됨 · 구조 ${n}개${a ? ` · 화살표 ${a}개` : ""}`,
+    rxnStatusLoading: "MolPly 로딩 중...",
+    rxnFoundBadge: "검출됨",
+    rxnNotFoundBadge: "미검출",
+    rxnSummaryText: (tot, det) => `총 ${tot}개 구조 · <strong>${det}개 검출</strong> · ${tot - det}개 미검출`,
+    toastRxnMatched: (det, tot) => `반응 자동 매칭 완료: ${tot}개 중 ${det}개 화합물 검출`,
+    toastRxnNamesApplied: (n) => `매칭된 ${n}개 피크의 이름을 크로마토그램에 적용했습니다.`,
+    toastRxnNamesNone: "UV 피크와 매칭된 검출 화합물이 없습니다.",
+    toastRxnEicsAdded: (n) => `검출된 ${n}개 화합물의 EIC를 크로마토그램에 추가했습니다.`,
+    toastRxnSentMonitor: (n) => `${n}개 매칭 구간을 다중 스펙트럼 반응 모니터링에 반영했습니다.`,
+    toastRxnExampleLoaded: "Suzuki 반응 예시 구조를 MolPly에 불러왔습니다.",
+    btnViewMsShort: "MS",
   },
   en: {
     tabAnalyze: "Spectrum Analysis",
@@ -1326,6 +1430,35 @@ const I18N = {
     errIsoNeedFormula: "Isotope simulation requires a formula or SMILES.",
     formulaPrefix: "Formula",
     bgSubtracted: "BG Sub",
+    titleRxnDraw: "Reaction Structure · Auto-Match (MolPly)",
+    subRxnDraw: "Draw a reaction scheme (Starting material, Reagent, Product, etc.) in MolPly to automatically detect adduct masses and match LC-MS peaks.",
+    btnRunRxnMatch: "Auto-Match Reaction",
+    btnLoadRxnExample: "Load Example (Suzuki)",
+    btnHideEditor: "Hide Editor",
+    btnShowEditor: "Show Editor",
+    rxnDrawGuide: "Tip: Left of arrow (→) = Starting material, above/below = Reagent, right = Product/Byproduct. Edit roles or names directly in the table below.",
+    rxnEmptyHint: "Draw molecules (and an optional reaction arrow) in MolPly above to automatically check LC-MS masses for Starting material, Reagent, Product, and Byproducts.",
+    btnRxnApplyNames: "Apply Peak Names",
+    btnRxnAddAllEics: "Overlay Detected EICs",
+    btnRxnSendMonitor: "Send to Reaction Monitoring",
+    colRxnRole: "Role",
+    colRxnCompound: "Compound",
+    colRxnMass: "Formula · Mass",
+    colRxnPeakRt: "Matched Peak / RT",
+    colRxnAdducts: "Detected Adducts (m/z)",
+    colRxnIso: "Isotope",
+    rxnStatusReady: (n, a) => `MolPly Connected · ${n} structure(s)${a ? ` · ${a} arrow(s)` : ""}`,
+    rxnStatusLoading: "Loading MolPly...",
+    rxnFoundBadge: "Detected",
+    rxnNotFoundBadge: "Not Detected",
+    rxnSummaryText: (tot, det) => `${tot} structure(s) · <strong>${det} detected</strong> · ${tot - det} not detected`,
+    toastRxnMatched: (det, tot) => `Reaction match complete: ${det} of ${tot} compound(s) detected`,
+    toastRxnNamesApplied: (n) => `Applied matched names to ${n} UV peak(s) on chromatogram.`,
+    toastRxnNamesNone: "No detected compounds aligned with UV peaks.",
+    toastRxnEicsAdded: (n) => `Added EIC traces for ${n} detected compound(s).`,
+    toastRxnSentMonitor: (n) => `Sent ${n} matched region(s) to Multi-Spectrum Reaction Monitoring.`,
+    toastRxnExampleLoaded: "Loaded Suzuki reaction example into MolPly.",
+    btnViewMsShort: "MS",
   },
 };
 
@@ -1334,23 +1467,41 @@ function t(key) { return (I18N[state.lang] || I18N.ko)[key]; }
 // === CHEMISTRY CONSTANTS ===
 const ELEMENT_ISOTOPES = {
   H:  [1.007825032, [[0, 0.999885], [1, 0.000115]]],
+  D:  [2.014101778, [[0, 1.0]]],
+  Li: [7.016003437, [[-1, 0.0759], [0, 0.9241]]],
+  B:  [11.0093054,  [[-1, 0.199], [0, 0.801]]],
   C:  [12.0000000,  [[0, 0.9893], [1, 0.0107]]],
   N:  [14.0030740,  [[0, 0.99632], [1, 0.00368]]],
   O:  [15.9949146,  [[0, 0.99757], [1, 0.00038], [2, 0.00205]]],
   F:  [18.9984032,  [[0, 1.0]]],
   Na: [22.9897693,  [[0, 1.0]]],
+  Mg: [23.9850417,  [[0, 0.7899], [1, 0.1000], [2, 0.1101]]],
+  Al: [26.9815385,  [[0, 1.0]]],
+  Si: [27.9769265,  [[0, 0.922297], [1, 0.046832], [2, 0.030872]]],
   P:  [30.9737620,  [[0, 1.0]]],
   S:  [31.9720712,  [[0, 0.9493], [1, 0.0076], [2, 0.0429], [4, 0.0002]]],
   Cl: [34.9688527,  [[0, 0.7578], [2, 0.2422]]],
   K:  [38.9637065,  [[0, 0.932581], [1, 0.000117], [2, 0.067302]]],
+  Ca: [39.9625909,  [[0, 0.96941], [2, 0.00647], [4, 0.02086]]],
+  Ti: [47.9479419,  [[-2, 0.0825], [-1, 0.0744], [0, 0.7372], [1, 0.0541], [2, 0.0518]]],
+  Fe: [55.9349363,  [[-2, 0.05845], [0, 0.91754], [1, 0.02119], [2, 0.00282]]],
+  Cu: [62.9295975,  [[0, 0.6915], [2, 0.3085]]],
+  Zn: [63.9291422,  [[0, 0.4917], [2, 0.2773], [3, 0.0404], [4, 0.1845]]],
+  Se: [79.9165218,  [[-4, 0.0937], [-3, 0.0763], [-2, 0.2377], [0, 0.4961], [2, 0.0873]]],
   Br: [78.9183376,  [[0, 0.5069], [2, 0.4931]]],
+  Pd: [105.903480,  [[-2, 0.1114], [-1, 0.2233], [0, 0.2733], [2, 0.2646], [4, 0.1172]]],
+  Ag: [106.9050916, [[0, 0.51839], [2, 0.48161]]],
+  Sn: [119.9022016, [[-4, 0.1454], [-3, 0.0768], [-2, 0.2422], [-1, 0.0859], [0, 0.3258], [2, 0.0463], [4, 0.0579]]],
   I:  [126.9044719, [[0, 1.0]]],
-  B:  [11.0093054,  [[-1, 0.199], [0, 0.801]]],
-  Si: [27.9769265,  [[0, 0.922297], [1, 0.046832], [2, 0.030872]]],
+  Cs: [132.9054519, [[0, 1.0]]],
+  Pt: [194.9647917, [[-1, 0.3286], [0, 0.3378], [1, 0.2521], [3, 0.0736]]],
+  Au: [196.9665687, [[0, 1.0]]],
 };
 const ELEMENT_AVG = {
-  H:1.00794, C:12.0107, N:14.0067, O:15.9994, F:18.9984, Na:22.9898, P:30.9738,
-  S:32.065, Cl:35.453, K:39.0983, Br:79.904, I:126.9045, B:10.811, Si:28.0855
+  H:1.00794, D:2.0141, Li:6.941, B:10.811, C:12.0107, N:14.0067, O:15.9994, F:18.9984,
+  Na:22.9898, Mg:24.305, Al:26.9815, Si:28.0855, P:30.9738, S:32.065, Cl:35.453, K:39.0983,
+  Ca:40.078, Ti:47.867, Fe:55.845, Cu:63.546, Zn:65.38, Se:78.971, Br:79.904, Pd:106.42,
+  Ag:107.8682, Sn:118.71, I:126.9045, Cs:132.9055, Pt:195.084, Au:196.9666
 };
 const ADDUCTS = [
   ["[M+H]+",      "Positive", 1, 1,  1.007276,  {H: 1}],
@@ -1430,7 +1581,7 @@ const state = {
   cmpOffsetY: 0,         // 0..100 (% of trace base height)
   cmpOffsetX: 4,         // -15..15 (% of RT span per trace in diag mode)
   cmpShowRegions: false,
-  openCards: { peaks: false, target: false, reaction: false },
+  openCards: { peaks: false, target: false, rxnDraw: false, reaction: false },
   reactionPeaksByFolder: {
     uploaded: [],
     example: DEFAULT_REACTION_PEAKS.map((x) => {
@@ -1441,6 +1592,8 @@ const state = {
   },
   compResult: null,
   isoResult: null,
+  rxnItems: [],
+  rxnMeta: { arrows: 0, connected: false, editorOpen: true, lastPayload: null },
 };
 
 const NEUTRAL_REGION_PALETTE = [
@@ -1484,10 +1637,19 @@ function makeUniqueRegionLabel(role, existing) {
 function isGenericRegionLabel(label) {
   return /^Region(\s+\d+)?$/i.test(String(label || "").trim());
 }
+function ensureMolplyIframeLoaded() {
+  if (EDITION === "stable") return;
+  const fr = document.getElementById("molplyFrame");
+  if (!fr || fr.getAttribute("src")) return;
+  const stEl = document.getElementById("rxnSyncStatus");
+  if (stEl) stEl.textContent = t("rxnStatusLoading");
+  fr.src = fr.dataset.src;
+}
 function syncCollapsibleCards() {
   const map = [
     { key: "peaks",    cardId: "peaksCard",       caretId: "caretPeaks",    hintId: "peaksFoldHint" },
     { key: "target",   cardId: "targetCompCard",  caretId: "caretTarget",   hintId: "targetFoldHint" },
+    { key: "rxnDraw",  cardId: "rxnDrawCard",     caretId: "caretRxnDraw",  hintId: "rxnDrawFoldHint" },
     { key: "reaction", cardId: "reactionMonCard", caretId: "caretReaction", hintId: "reactionFoldHint" },
   ];
   map.forEach(({ key, cardId, caretId, hintId }) => {
@@ -1506,6 +1668,7 @@ window.toggleCardCollapse = (key) => {
   state.openCards[key] = !state.openCards[key];
   syncCollapsibleCards();
   if (key === "target" && state.openCards.target && state.isoResult) renderIsotopeUI();
+  if (key === "rxnDraw" && state.openCards.rxnDraw) ensureMolplyIframeLoaded();
 };
 
 let lastChromGeom = null;
@@ -1535,6 +1698,8 @@ function syncTargetCardForRun(run, clearIfDemo = false) {
   const demo = isDemoRun(run);
   const pBar = document.getElementById("compPresetsBar");
   if (pBar) pBar.classList.toggle("hidden", !demo);
+  const rxnExBtn = document.getElementById("btnLoadRxnExample");
+  if (rxnExBtn) rxnExBtn.classList.toggle("hidden", !demo);
   if (!demo && clearIfDemo) {
     const selType = document.getElementById("selCompType");
     const inName = document.getElementById("inCompName");
@@ -1576,11 +1741,18 @@ function applyLanguage(lang) {
       `<button class="btn btn-sm" onclick="applyPreset(${idx})">${lang === "en" ? p.btnEn : p.btnKo}</button>`
     ).join("");
   pBar.classList.toggle("hidden", !isDemoRun(getActiveRun()));
+  const rxnExBtn = document.getElementById("btnLoadRxnExample");
+  if (rxnExBtn) rxnExBtn.classList.toggle("hidden", !isDemoRun(getActiveRun()));
+  const edBtn = document.getElementById("btnToggleMolplyEditor");
+  if (edBtn) edBtn.textContent = state.rxnMeta.editorOpen ? t("btnHideEditor") : t("btnShowEditor");
+  const stEl = document.getElementById("rxnSyncStatus");
+  if (stEl && state.rxnMeta.connected) stEl.textContent = t("rxnStatusReady")(state.rxnItems.length, state.rxnMeta.arrows);
 
   if (state.compResult) {
     renderCompoundResults();
     if (state.isoResult) renderIsotopeUI();
   }
+  if (typeof renderRxnMatchResults === "function" && state.rxnItems.length) renderRxnMatchResults();
   syncCollapsibleCards();
   refreshAll();
 }
@@ -2278,18 +2450,37 @@ function extractEICJS(ms, targetMz, tol, delayMin, smoothWin) {
 
 // === CHEMISTRY ===
 function parseFormulaCounts(formula) {
-  const clean = formula.trim(), counts = {};
-  let rebuilt = ""; const re = /([A-Z][a-z]?)(\d*)/g; let m;
-  while ((m = re.exec(clean)) !== null) {
-    const el = m[1], n = m[2] ? parseInt(m[2], 10) : 1;
-    if (!ELEMENT_ISOTOPES[el]) throw new Error(t("errElem")(el));
-    counts[el] = (counts[el] || 0) + n; rebuilt += m[0];
+  const clean = formula.trim().replace(/\s+/g, "");
+  if (!clean) throw new Error(t("errFormula")(formula));
+  let pos = 0;
+  function parseGroup() {
+    const out = {};
+    while (pos < clean.length) {
+      if (clean[pos] === ")") { pos++; break; }
+      if (clean[pos] === "(") {
+        pos++;
+        const sub = parseGroup();
+        let numStr = "";
+        while (pos < clean.length && /\d/.test(clean[pos])) numStr += clean[pos++];
+        const mult = numStr ? parseInt(numStr, 10) : 1;
+        for (const [k, v] of Object.entries(sub)) out[k] = (out[k] || 0) + v * mult;
+        continue;
+      }
+      const m = clean.slice(pos).match(/^([A-Z][a-z]?)(\d*)/);
+      if (!m) throw new Error(t("errFormula")(formula));
+      const el = m[1], n = m[2] ? parseInt(m[2], 10) : 1;
+      if (!ELEMENT_ISOTOPES[el]) throw new Error(t("errElem")(el));
+      out[el] = (out[el] || 0) + n;
+      pos += m[0].length;
+    }
+    return out;
   }
-  if (rebuilt !== clean || !Object.keys(counts).length) throw new Error(t("errFormula")(formula));
+  const counts = parseGroup();
+  if (pos !== clean.length || !Object.keys(counts).length) throw new Error(t("errFormula")(formula));
   return counts;
 }
 function parseSmilesCounts(smiles) {
-  const s = smiles.trim(), valence = { B:3, C:4, N:3, O:2, P:3, S:2, F:1, Cl:1, Br:1, I:1 }, aromVal = { c:4, n:3, o:2, s:2, p:3 };
+  const s = smiles.trim(), valence = { B:3, C:4, N:3, O:2, P:3, S:2, F:1, Cl:1, Br:1, I:1 }, aromVal = { b:3, c:4, n:3, o:2, s:2, p:3 };
   const atoms = [], stack = [], rings = {};
   let prev = -1, pendingBond = 1, i = 0;
   while (i < s.length) {
@@ -2312,13 +2503,15 @@ function parseSmilesCounts(smiles) {
     let el = null, arom = false, expH = null;
     if (ch === "[") {
       const end = s.indexOf("]", i); if (end < 0) throw new Error("SMILES bracket error");
-      const inner = s.slice(i + 1, end), bm = inner.match(/^\d*([A-Z][a-z]?|[cnosp])(?:@+)?(?:H(\d*))?/);
+      const inner = s.slice(i + 1, end), bm = inner.match(/^\d*([A-Z][a-z]?|[bcnosp])(?:@+)?(?:H(\d*))?/);
       if (!bm) throw new Error(`SMILES error: [${inner}]`);
       el = bm[1]; arom = el === el.toLowerCase(); if (arom) el = el.toUpperCase();
-      expH = inner.includes("H") ? (bm[2] ? parseInt(bm[2], 10) : 1) : 0; i = end + 1;
+      const rest = inner.slice(inner.indexOf(bm[1]) + bm[1].length);
+      const hm = rest.match(/H(\d*)/);
+      expH = hm ? (hm[1] ? parseInt(hm[1], 10) : 1) : 0; i = end + 1;
     } else if (s.startsWith("Cl", i) || s.startsWith("Br", i)) { el = s.slice(i, i + 2); i += 2; }
     else if (/[BCNOPSFI]/.test(ch)) { el = ch; i++; }
-    else if (/[cnosp]/.test(ch)) { el = ch.toUpperCase(); arom = true; i++; }
+    else if (/[bcnosp]/.test(ch)) { el = ch.toUpperCase(); arom = true; i++; }
     else throw new Error(`SMILES char error: '${ch}'`);
     if (!ELEMENT_ISOTOPES[el]) throw new Error(t("errElem")(el));
     const idx = atoms.length; atoms.push({ el, arom, expH, bo: 0 });
@@ -4240,6 +4433,9 @@ window.selectRun = (id) => {
     state.selectedRT = ar.isCustom ? pickBestMsInRange(run, ar.start, ar.end) : pickBestMsInRange(run, ar.fullMin, ar.fullMax);
   } else state.selectedRT = null;
   refreshAll();
+  if (typeof runReactionAutoMatch === "function" && state.rxnItems.length) {
+    runReactionAutoMatch(false);
+  }
 };
 window.deleteRun = (id) => {
   const deleted = state.runs.find((r) => r.run_id === id);
@@ -4458,6 +4654,591 @@ window.triggerIso = (adductName, rtVal) => {
   state.isoResult = simulateIsotopeJS(state.compResult.info, adductName, run?.ms, rtNum);
   renderIsotopeUI();
 };
+
+// === REACTION STRUCTURE AUTO-MATCH (MOLPLY IFRAME - DEV) ===
+const REAGENT_FORMULA_ALIASES = {
+  "et3n": "C6H15N", "tea": "C6H15N", "dipea": "C8H19N", "hunig": "C8H19N",
+  "dmap": "C7H10N2", "pph3": "C18H15P", "pd(pph3)4": "Pd(C18H15P)4", "pd(oac)2": "Pd(C2H3O2)2",
+  "phb(oh)2": "C6H7BO2", "b2pin2": "C12H24B2O4", "kotbu": "C4H9KO", "naotbu": "C4H9NaO",
+  "koac": "C2H3KO2", "k2co3": "K2CO3", "cs2co3": "Cs2CO3", "naoh": "NaOH", "koh": "KOH",
+  "nabh4": "NaBH4", "lialh4": "LiAlH4", "tbaf": "C16H36FN", "boc2o": "C10H18O5",
+  "tscl": "C7H7ClO2S", "mscl": "CH3ClO2S", "edc": "C8H17N3", "hobt": "C6H5N3O",
+  "hatu": "C10H15F6N6OP", "nbs": "C4H4BrNO2", "nis": "C4H4INO2", "mcpba": "C7H5ClO3",
+  "tempo": "C9H18NO", "dbu": "C9H16N2", "tfa": "C2HF3O2", "acoh": "C2H4O2",
+  "dmf": "C3H7NO", "dmso": "C2H6OS", "thf": "C4H8O", "mecn": "C2H3N", "acn": "C2H3N",
+  "dcm": "CH2Cl2", "meoh": "CH4O", "etoh": "C2H6O", "etoac": "C4H8O2",
+};
+
+const SUZUKI_EXAMPLE_MOL = [
+  "Suzuki_Coupling_Example",
+  "  MolPly      2D",
+  "",
+  " 34 35  0  0  0  0  0  0  0  0999 V2000",
+  "   -5.6000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -6.3000    1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -7.7000    1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -8.4000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -7.7000   -1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -6.3000   -1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -9.8000    0.0000    0.0000 Br  0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -4.2000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -3.5000    1.2100    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -3.5000   -1.2100    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    1.4000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    0.7000    1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -0.7000    1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -1.4000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   -0.7000   -1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    0.7000   -1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    2.8000    0.0000    0.0000 B   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    3.5000    1.2100    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    3.5000   -1.2100    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    9.4000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    8.7000    1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    7.3000    1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    6.6000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    7.3000   -1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "    8.7000   -1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   13.6000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   12.9000    1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   11.5000    1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   10.8000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   11.5000   -1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   12.9000   -1.2124    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   15.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   15.7000    1.2100    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0",
+  "   15.7000   -1.2100    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+  "  1  2  2  0  0  0  0", "  2  3  1  0  0  0  0", "  3  4  2  0  0  0  0",
+  "  4  5  1  0  0  0  0", "  5  6  2  0  0  0  0", "  6  1  1  0  0  0  0",
+  "  4  7  1  0  0  0  0", "  1  8  1  0  0  0  0", "  8  9  2  0  0  0  0",
+  "  8 10  1  0  0  0  0", " 11 12  2  0  0  0  0", " 12 13  1  0  0  0  0",
+  " 13 14  2  0  0  0  0", " 14 15  1  0  0  0  0", " 15 16  2  0  0  0  0",
+  " 16 11  1  0  0  0  0", " 11 17  1  0  0  0  0", " 17 18  1  0  0  0  0",
+  " 17 19  1  0  0  0  0", " 20 21  2  0  0  0  0", " 21 22  1  0  0  0  0",
+  " 22 23  2  0  0  0  0", " 23 24  1  0  0  0  0", " 24 25  2  0  0  0  0",
+  " 25 20  1  0  0  0  0", " 26 27  2  0  0  0  0", " 27 28  1  0  0  0  0",
+  " 28 29  2  0  0  0  0", " 29 30  1  0  0  0  0", " 30 31  2  0  0  0  0",
+  " 31 26  1  0  0  0  0", " 20 29  1  0  0  0  0", " 26 32  1  0  0  0  0",
+  " 32 33  2  0  0  0  0", " 32 34  1  0  0  0  0",
+  "M  END",
+].join("\n");
+
+function splitMolplyComponentsExact(graph) {
+  const atoms = graph?.atoms || [];
+  const bonds = graph?.bonds || [];
+  if (!atoms.length) return [];
+  const adj = new Map();
+  for (const a of atoms) adj.set(a.id, []);
+  for (const b of bonds) { adj.get(b.from)?.push(b.to); adj.get(b.to)?.push(b.from); }
+  const seen = new Set(), comps = [];
+  for (const a of atoms) {
+    if (seen.has(a.id)) continue;
+    const ids = new Set(), st = [a.id];
+    seen.add(a.id);
+    while (st.length) {
+      const cur = st.pop();
+      ids.add(cur);
+      for (const nb of adj.get(cur) || []) if (!seen.has(nb)) { seen.add(nb); st.push(nb); }
+    }
+    const cAtoms = atoms.filter((x) => ids.has(x.id));
+    let sx = 0, sy = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const x of cAtoms) {
+      sx += x.x; sy += x.y;
+      if (x.x < minX) minX = x.x; if (x.x > maxX) maxX = x.x;
+      if (x.y < minY) minY = x.y; if (x.y > maxY) maxY = x.y;
+    }
+    comps.push({
+      atoms: cAtoms,
+      cx: sx / cAtoms.length, cy: sy / cAtoms.length,
+      minX, maxX, minY, maxY,
+    });
+  }
+  // Exact same row-grouping & sorting order as MolPly Wr(e) so indices align 1:1 with payload.smiles.split(".")
+  comps.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+  const rows = [];
+  for (const c of comps) {
+    let target = null;
+    for (const r of rows) {
+      const rCy = r.rowCySum / r.items.length;
+      const ov = Math.min(c.maxY, r.rowMaxY) - Math.max(c.minY, r.rowMinY);
+      const minH = Math.max(1, Math.min(c.maxY - c.minY, r.rowMaxY - r.rowMinY));
+      if (Math.abs(c.cy - rCy) <= 68 || ov > minH * 0.35) { target = r; break; }
+    }
+    if (target) {
+      target.items.push(c);
+      target.rowMinY = Math.min(target.rowMinY, c.minY);
+      target.rowMaxY = Math.max(target.rowMaxY, c.maxY);
+      target.rowCySum += c.cy;
+    } else {
+      rows.push({ items: [c], rowMinY: c.minY, rowMaxY: c.maxY, rowCySum: c.cy });
+    }
+  }
+  rows.sort((a, b) => (a.rowCySum / a.items.length) - (b.rowCySum / b.items.length));
+  const ordered = [];
+  for (const r of rows) {
+    r.items.sort((a, b) => a.cx - b.cx || a.cy - b.cy);
+    for (const item of r.items) ordered.push(item);
+  }
+  return ordered;
+}
+
+function resolveReactionQuery(q) {
+  const s = String(q || "").trim();
+  const alias = REAGENT_FORMULA_ALIASES[s.toLowerCase()];
+  if (alias) {
+    const counts = parseFormulaCounts(alias);
+    let exact = 0, avg = 0;
+    for (const [el, n] of Object.entries(counts)) { exact += ELEMENT_ISOTOPES[el][0] * n; avg += ELEMENT_AVG[el] * n; }
+    const order = ["C", "H", ...Object.keys(counts).filter((k) => k !== "C" && k !== "H").sort()];
+    const formula = order.filter((k) => counts[k]).map((k) => k + (counts[k] > 1 ? counts[k] : "")).join("");
+    return { type: "formula", formula, counts, exact, avg };
+  }
+  if (/^[A-Za-z0-9()]+$/.test(s) && /[()]/.test(s)) {
+    try {
+      const counts = parseFormulaCounts(s);
+      let exact = 0, avg = 0;
+      for (const [el, n] of Object.entries(counts)) { exact += ELEMENT_ISOTOPES[el][0] * n; avg += ELEMENT_AVG[el] * n; }
+      const order = ["C", "H", ...Object.keys(counts).filter((k) => k !== "C" && k !== "H").sort()];
+      const formula = order.filter((k) => counts[k]).map((k) => k + (counts[k] > 1 ? counts[k] : "")).join("");
+      return { type: "formula", formula, counts, exact, avg };
+    } catch {}
+  }
+  return resolveCompound(s);
+}
+
+function extractMolplyReactionComponents(payload) {
+  let graph = null;
+  try { graph = payload?.json ? JSON.parse(payload.json) : null; } catch {}
+  const smilesList = String(payload?.smiles || "").split(".").map((s) => s.trim()).filter(Boolean);
+  const comps = graph ? splitMolplyComponentsExact(graph) : [];
+  const anns = Array.isArray(graph?.annotations) ? graph.annotations : [];
+  const arrows = anns.filter((a) => a.type === "arrow" && !String(a.style || "").startsWith("curved"));
+  state.rxnMeta.arrows = arrows.length;
+
+  const prevMap = new Map(state.rxnItems.map((it) => [it.key, it]));
+  const rawItems = [];
+
+  if (comps.length && comps.length === smilesList.length) {
+    comps.forEach((c, idx) => {
+      rawItems.push({ ...c, smiles: smilesList[idx], query: smilesList[idx], source: "structure", orderIdx: idx });
+    });
+  } else {
+    smilesList.forEach((sm, idx) => {
+      rawItems.push({ cx: idx * 200, cy: 0, minX: idx * 200 - 40, maxX: idx * 200 + 40, minY: -30, maxY: 30, smiles: sm, query: sm, source: "structure", orderIdx: idx });
+    });
+  }
+
+  // Classify roles relative to reaction arrows
+  if (arrows.length > 0 && rawItems.length > 0) {
+    // Sort arrows left-to-right by midpoint X
+    const sortedArrows = arrows.slice().sort((a, b) => ((a.x1 + a.x2) / 2) - ((b.x1 + b.x2) / 2));
+    const firstArr = sortedArrows[0], lastArr = sortedArrows[sortedArrows.length - 1];
+    const isAboveOrBelowArrow = (item, arr) => {
+      const dx = arr.x2 - arr.x1, dy = arr.y2 - arr.y1;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const ux = dx / len, uy = dy / len;
+      const t = (item.cx - arr.x1) * ux + (item.cy - arr.y1) * uy;
+      const perp = Math.abs((item.cx - arr.x1) * (-uy) + (item.cy - arr.y1) * ux);
+      const aMinX = Math.min(arr.x1, arr.x2), aMaxX = Math.max(arr.x1, arr.x2);
+      const strictlyLeft = item.maxX < aMinX - 8;
+      const strictlyRight = item.minX > aMaxX + 8;
+      return !strictlyLeft && !strictlyRight && t >= -0.22 * len && t <= 1.22 * len && perp >= 14;
+    };
+    const sideOfArrow = (item, arr) => {
+      const dx = arr.x2 - arr.x1, dy = arr.y2 - arr.y1;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const ux = dx / len, uy = dy / len;
+      const t = (item.cx - arr.x1) * ux + (item.cy - arr.y1) * uy;
+      return t < len * 0.5 ? "before" : "after";
+    };
+
+    const leftBucket = [], rightBucket = [], midBucket = [];
+    rawItems.forEach((it) => {
+      if (sortedArrows.some((arr) => isAboveOrBelowArrow(it, arr))) {
+        it.autoRole = "Reagent";
+      } else if (sideOfArrow(it, firstArr) === "before") {
+        leftBucket.push(it);
+      } else if (sideOfArrow(it, lastArr) === "after") {
+        rightBucket.push(it);
+      } else {
+        midBucket.push(it);
+      }
+    });
+    leftBucket.sort((a, b) => a.cx - b.cx);
+    leftBucket.forEach((it, i) => { it.autoRole = i === 0 ? "Starting material" : "Reagent"; });
+    rightBucket.sort((a, b) => a.cx - b.cx);
+    rightBucket.forEach((it, i) => { it.autoRole = i === 0 ? "Product" : "Byproduct"; });
+    midBucket.forEach((it) => { it.autoRole = "Etc."; it.autoHintName = "Intermediate"; });
+  } else {
+    // No reaction arrow drawn: infer clean left-to-right defaults
+    rawItems.sort((a, b) => a.cx - b.cx || a.cy - b.cy);
+    if (rawItems.length === 1) {
+      rawItems[0].autoRole = "Product";
+    } else if (rawItems.length === 2) {
+      rawItems[0].autoRole = "Starting material";
+      rawItems[1].autoRole = "Product";
+    } else {
+      rawItems.forEach((it, i) => {
+        it.autoRole = i === 0 ? "Starting material" : i === rawItems.length - 1 ? "Product" : "Reagent";
+      });
+    }
+  }
+
+  // Also check text annotations (e.g. "Pd(PPh3)4, K2CO3, PhB(OH)2") for valid reagent formulas
+  const textAnns = anns.filter((a) => a.type === "text" && a.text);
+  for (const ta of textAnns) {
+    const tokens = String(ta.text).split(/[\n,;/+]+/).map((s) => s.trim()).filter(Boolean);
+    for (const tok of tokens) {
+      if (tok.length < 2 || tok.length > 40) continue;
+      try {
+        const info = resolveReactionQuery(tok);
+        if (info?.exact > 15) {
+          rawItems.push({
+            smiles: null, query: tok, source: "text",
+            autoRole: "Reagent", autoHintName: tok,
+          });
+        }
+      } catch {}
+    }
+  }
+
+  // Sort naturally in reaction order: Starting material -> Reagent -> Product -> Byproduct -> Etc.
+  const roleOrder = { "Starting material": 0, Reagent: 1, Product: 2, Byproduct: 3, "Etc.": 4 };
+  const roleCount = {};
+  const finalItems = rawItems.map((it, idx) => {
+    const key = (it.source === "text" ? "txt:" : "smi:") + it.query;
+    const prev = prevMap.get(key);
+    const role = prev?.userRoleEdited ? prev.role : (it.autoRole || "Etc.");
+    return { it, idx, key, prev, role };
+  }).sort((a, b) => (roleOrder[a.role] ?? 9) - (roleOrder[b.role] ?? 9) || a.idx - b.idx)
+    .map(({ it, idx, key, prev, role }) => {
+      roleCount[role] = (roleCount[role] || 0) + 1;
+      const defaultName = it.autoHintName || (roleCount[role] > 1 ? `${role} ${roleCount[role]}` : role);
+      const name = prev?.userNameEdited ? prev.name : defaultName;
+      return {
+        id: prev?.id || `rxn_${idx}_${Date.now().toString(36)}`,
+        key,
+        source: it.source,
+        smiles: it.smiles,
+        query: it.query,
+        role,
+        name,
+        userRoleEdited: Boolean(prev?.userRoleEdited),
+        userNameEdited: Boolean(prev?.userNameEdited),
+        match: null,
+      };
+    });
+
+  state.rxnItems = finalItems;
+  const badge = document.getElementById("rxnCountBadge");
+  if (badge) badge.textContent = String(finalItems.length);
+  const stEl = document.getElementById("rxnSyncStatus");
+  if (stEl) stEl.textContent = t("rxnStatusReady")(finalItems.length, state.rxnMeta.arrows);
+  return finalItems;
+}
+
+function runReactionAutoMatch(showToast = true) {
+  const run = getActiveRun();
+  const pol = document.getElementById("selRxnPol")?.value || "Positive";
+  const tol = Number(document.getElementById("inRxnTol")?.value) || 0.5;
+  const ticMax = run?.ms?.tic?.length ? Math.max(...run.ms.tic) : 1;
+
+  let detectedCount = 0;
+  for (const item of state.rxnItems) {
+    try {
+      const info = resolveReactionQuery(item.query);
+      const adducts = ADDUCTS.filter((a) => pol === "Both" || a[1] === pol).map(([adName, , mult, chg, dm]) => {
+        const mzEx = (mult * info.exact + dm) / chg;
+        let maxI = 0, bestRt = null, pct = 0, detected = false;
+        if (run?.ms) {
+          const tr = extractEICJS(run.ms, mzEx, tol, state.msDelayMin, 0);
+          maxI = tr.maxI; bestRt = tr.maxRt; pct = maxI / ticMax * 100;
+          detected = maxI > 1000 && pct > 0.3;
+        }
+        return { adduct: adName, mzEx, maxI, bestRt, pct, detected };
+      });
+      const hits = adducts.filter((a) => a.detected).sort((a, b) => b.maxI - a.maxI);
+      const best = hits[0] || adducts[0] || null;
+      const isDetected = hits.length > 0;
+      if (isDetected) detectedCount++;
+
+      // Match best RT to integrated UV peak in lastPeaks
+      let matchedPeak = null;
+      if (isDetected && best?.bestRt !== null && lastPeaks?.length) {
+        matchedPeak = lastPeaks.find((pk) => best.bestRt >= pk.rt_start - 0.15 && best.bestRt <= pk.rt_end + 0.15) || null;
+        if (!matchedPeak) {
+          let bestD = 0.25;
+          for (const pk of lastPeaks) {
+            const d = Math.abs(best.bestRt - pk.rt);
+            if (d < bestD) { bestD = d; matchedPeak = pk; }
+          }
+        }
+      }
+
+      // Compute isotope similarity for detected compound
+      let isoCosine = null;
+      const hasHal = Boolean(info.counts && ((info.counts.Br || 0) > 0 || (info.counts.Cl || 0) > 0));
+      if (isDetected && info.counts && run?.ms && best?.bestRt !== null) {
+        try {
+          const iso = simulateIsotopeJS(info, best.adduct, run.ms, best.bestRt);
+          if (iso?.cosine !== null && iso?.cosine !== undefined) isoCosine = iso.cosine;
+        } catch {}
+      }
+
+      item.match = { info, adducts, hits, best, isDetected, matchedPeak, isoCosine, hasHal, tol, error: null };
+    } catch (err) {
+      item.match = { error: err?.message || "Parse error", isDetected: false, hits: [], best: null };
+    }
+  }
+
+  renderRxnMatchResults();
+  if (showToast && state.rxnItems.length) {
+    toast(t("toastRxnMatched")(detectedCount, state.rxnItems.length));
+  }
+}
+
+function renderRxnMatchResults() {
+  const emptyEl = document.getElementById("rxnEmptyHint");
+  const sumBar = document.getElementById("rxnSummaryBar");
+  const sumStats = document.getElementById("rxnSummaryStats");
+  const tblWrap = document.getElementById("rxnTableWrap");
+  const tbody = document.getElementById("rxnTableBody");
+  if (!tbody) return;
+
+  if (!state.rxnItems.length) {
+    if (emptyEl) emptyEl.classList.remove("hidden");
+    if (sumBar) sumBar.classList.add("hidden");
+    if (tblWrap) tblWrap.classList.add("hidden");
+    tbody.innerHTML = "";
+    return;
+  }
+
+  if (emptyEl) emptyEl.classList.add("hidden");
+  if (sumBar) sumBar.classList.remove("hidden");
+  if (tblWrap) tblWrap.classList.remove("hidden");
+
+  const detItems = state.rxnItems.filter((it) => it.match?.isDetected);
+  if (sumStats) {
+    const pills = state.rxnItems.map((it) => {
+      const st = getRegionStyle(it.role, 0);
+      const ok = Boolean(it.match?.isDetected);
+      const rtTxt = ok && it.match?.best?.bestRt !== null ? ` ${it.match.best.bestRt.toFixed(2)}m` : "";
+      return `<span class="badge" style="background:${ok ? st.badgeBg : '#f1f5f9'};color:${ok ? st.badgeFg : '#64748b'};border:1px solid ${ok ? st.badgeBd : '#e2e8f0'};">${it.name} ${ok ? "✓" + rtTxt : "✕"}</span>`;
+    }).join("");
+    sumStats.innerHTML = `<span>${t("rxnSummaryText")(state.rxnItems.length, detItems.length)}</span>${pills}`;
+  }
+
+  const roleOpts = ["Starting material", "Reagent", "Product", "Byproduct", "Etc."];
+  tbody.innerHTML = state.rxnItems.map((it, idx) => {
+    const st = getRegionStyle(it.role, idx);
+    const m = it.match;
+    const ok = Boolean(m?.isDetected);
+    const escName = String(it.name || "").replace(/"/g, "&quot;");
+    const formulaTxt = m?.info?.formula || "-";
+    const massTxt = m?.info?.exact ? `${m.info.exact.toFixed(2)}` : "-";
+    const smiShort = it.smiles ? (it.smiles.length > 18 ? it.smiles.slice(0, 17) + "…" : it.smiles) : (it.source === "text" ? "Text" : "");
+    const statusHtml = m?.error
+      ? `<span class="badge" style="background:#fff1f2;color:var(--rose);">${m.error}</span>`
+      : ok
+        ? `<span class="badge badge-green">${t("rxnFoundBadge")}</span>`
+        : `<span style="color:#94a3b8;font-size:11px;">${t("rxnNotFoundBadge")}</span>`;
+    let peakHtml = `<span style="color:#94a3b8;">-</span>`;
+    if (ok && m.best?.bestRt !== null) {
+      if (m.matchedPeak) {
+        const pk = m.matchedPeak;
+        peakHtml = `<span style="cursor:pointer;" onclick="rxnJumpMs(${m.best.bestRt.toFixed(3)})"><strong>${pk.label}</strong> <span class="mono" style="color:#475569;">${pk.rt.toFixed(2)}m</span> <span class="badge badge-blue mono">${pk.area_pct.toFixed(1)}%</span></span>`;
+      } else {
+        peakHtml = `<span class="mono" style="cursor:pointer;color:#0f766e;" onclick="rxnJumpMs(${m.best.bestRt.toFixed(3)})">RT ${m.best.bestRt.toFixed(2)}m</span>`;
+      }
+    }
+    const extraHits = ok && m.hits.length > 2 ? ` <span class="badge mono" style="background:#f1f5f9;color:#64748b;" title="${m.hits.slice(2).map((h) => `${h.adduct} ${h.mzEx.toFixed(2)}`).join(', ')}">+${m.hits.length - 2}</span>` : "";
+    const adductHtml = ok
+      ? m.hits.slice(0, 2).map((h, hi) =>
+          `<span class="badge mono" style="margin:1px 2px;background:${hi === 0 ? '#ecfdf5' : '#f8fafc'};color:${hi === 0 ? '#047857' : '#475569'};border:1px solid ${hi === 0 ? '#a7f3d0' : '#e2e8f0'};">${h.adduct} ${h.mzEx.toFixed(2)}</span>`
+        ).join("") + extraHits
+      : (m?.best ? `<span class="mono" style="color:#94a3b8;font-size:11px;">${m.best.adduct} ${m.best.mzEx.toFixed(2)}</span>` : "-");
+    const isoHtml = (ok && m.isoCosine !== null)
+      ? `<span class="badge badge-teal mono">${(m.isoCosine * 100).toFixed(1)}%</span>${m.hasHal ? ` <span class="badge badge-amber" style="font-size:9.5px;">Br/Cl</span>` : ""}`
+      : `<span style="color:#cbd5e1;">-</span>`;
+    const bestMz = m?.best?.mzEx;
+    const safeLabel = String(it.name || it.role).replace(/'/g, "");
+    const actionsHtml = m?.best
+      ? `<button class="btn btn-sm btn-rose" style="padding:2px 6px;font-size:11px;" onclick="addEIC(${bestMz.toFixed(2)}, '${safeLabel} ${m.best.adduct}', ${m.tol})">+ EIC</button>` +
+        (ok && m.best.bestRt !== null ? ` <button class="btn btn-sm" style="padding:2px 6px;font-size:11px;" onclick="rxnJumpMs(${m.best.bestRt.toFixed(3)})">${t("btnViewMsShort")}</button>` : "") +
+        (m.info?.counts ? ` <button class="btn btn-sm" style="padding:2px 6px;font-size:11px;" onclick="rxnOpenIso(${idx})">${t("btnIso")}</button>` : "")
+      : "";
+
+    return `<tr style="background:${ok ? '#f0fdf466' : ''}">
+      <td>
+        <select onchange="updateRxnRole(${idx}, this.value)" style="font-size:11px;font-weight:700;padding:3px 5px;border-radius:6px;background:${st.badgeBg};color:${st.badgeFg};border:1px solid ${st.badgeBd};max-width:124px;">
+          ${roleOpts.map((r) => `<option value="${r}" ${it.role === r ? "selected" : ""}>${r}</option>`).join("")}
+        </select>
+      </td>
+      <td>
+        <input type="text" value="${escName}" onchange="updateRxnName(${idx}, this.value)" style="width:110px;padding:3px 6px;font-size:11.5px;font-weight:600;" />
+        ${smiShort ? `<div class="mono" style="font-size:10px;color:#94a3b8;margin-top:2px;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${String(it.smiles || it.query).replace(/"/g, "&quot;")}">${smiShort}</div>` : ""}
+      </td>
+      <td class="mono" style="white-space:nowrap;"><strong>${formulaTxt}</strong><div style="font-size:10px;color:#64748b;">Exact ${massTxt}</div></td>
+      <td style="white-space:nowrap;">${statusHtml}</td>
+      <td style="white-space:nowrap;">${peakHtml}</td>
+      <td style="max-width:210px;">${adductHtml}</td>
+      <td style="white-space:nowrap;">${isoHtml}</td>
+      <td style="text-align:right;white-space:nowrap;">${actionsHtml}</td>
+    </tr>`;
+  }).join("");
+}
+
+window.updateRxnRole = (idx, role) => {
+  const it = state.rxnItems[idx]; if (!it) return;
+  const prevRole = it.role;
+  it.role = role;
+  it.userRoleEdited = true;
+  if (!it.userNameEdited && (it.name === prevRole || it.name.startsWith(prevRole + " "))) {
+    it.name = role;
+  }
+  renderRxnMatchResults();
+};
+window.updateRxnName = (idx, val) => {
+  const it = state.rxnItems[idx]; if (!it) return;
+  if (val.trim()) { it.name = val.trim(); it.userNameEdited = true; }
+  renderRxnMatchResults();
+};
+window.rxnJumpMs = (rt) => {
+  state.selectedRT = { start: Math.max(0, rt - 0.08), end: rt + 0.08 };
+  state.specLabelOffsets = {};
+  state.hiddenSpecLabels = [];
+  renderSpectrum();
+  document.getElementById("chromWrap")?.scrollIntoView({ behavior: "smooth", block: "center" });
+};
+window.rxnOpenIso = (idx) => {
+  const it = state.rxnItems[idx]; if (!it) return;
+  state.openCards.target = true;
+  syncCollapsibleCards();
+  const selType = document.getElementById("selCompType");
+  const inName = document.getElementById("inCompName");
+  const inQuery = document.getElementById("inCompQuery");
+  const selPol = document.getElementById("selCompPol");
+  const inTol = document.getElementById("inCompTol");
+  if (selType) selType.value = it.role || "";
+  if (inName) inName.value = it.name || "";
+  if (inQuery) inQuery.value = it.query || "";
+  if (selPol) selPol.value = document.getElementById("selRxnPol")?.value || "Positive";
+  if (inTol) inTol.value = document.getElementById("inRxnTol")?.value || "0.5";
+  runCompoundAnalysis(it.query, it.name, it.role);
+  if (it.match?.best) window.triggerIso(it.match.best.adduct, it.match.best.bestRt);
+  document.getElementById("compResults")?.scrollIntoView({ behavior: "smooth", block: "center" });
+};
+
+function applyRxnPeakNames() {
+  const matched = state.rxnItems.filter((it) => it.match?.isDetected && it.match?.matchedPeak);
+  if (!matched.length) { toast(t("toastRxnNamesNone"), true); return; }
+  pushUndo();
+  let updated = 0;
+  const usedPeakIds = new Set();
+  for (const it of matched) {
+    const pkId = it.match.matchedPeak.id;
+    if (usedPeakIds.has(pkId)) continue;
+    const pr = state.peakRanges.find((r) => r.id === pkId);
+    if (pr) {
+      pr.label = it.name || it.role;
+      usedPeakIds.add(pkId);
+      updated++;
+    }
+  }
+  if (updated > 0) {
+    state.showPeakName = true;
+    refreshAll();
+    runReactionAutoMatch(false);
+    toast(t("toastRxnNamesApplied")(updated));
+  } else {
+    toast(t("toastRxnNamesNone"), true);
+  }
+}
+
+function overlayRxnDetectedEics() {
+  const det = state.rxnItems.filter((it) => it.match?.isDetected && it.match?.best);
+  if (!det.length) { toast(t("toastRxnNamesNone"), true); return; }
+  let added = 0;
+  for (const it of det) {
+    const b = it.match.best;
+    const exists = state.eicTargets.some((e) => Math.abs(e.mz - b.mzEx) < 0.05);
+    if (!exists) {
+      window.addEIC(Number(b.mzEx.toFixed(2)), `${it.name || it.role} ${b.adduct}`, it.match.tol);
+      added++;
+    }
+  }
+  toast(t("toastRxnEicsAdded")(added || det.length));
+}
+
+function sendRxnToMonitoring() {
+  const det = state.rxnItems.filter((it) => it.match?.isDetected && it.match?.best?.bestRt !== null);
+  if (!det.length) { toast(t("toastRxnNamesNone"), true); return; }
+  const list = getActiveRegions(state.activeFolder);
+  let added = 0;
+  det.forEach((it, idx) => {
+    const pk = it.match.matchedPeak;
+    const rt0 = +(pk ? pk.rt_start : Math.max(0, it.match.best.bestRt - 0.20)).toFixed(2);
+    const rt1 = +(pk ? pk.rt_end : (it.match.best.bestRt + 0.20)).toFixed(2);
+    const existing = list.find((r) => Math.min(r.rt_end, rt1) - Math.max(r.rt_start, rt0) > 0.08);
+    if (existing) {
+      existing.role = it.role;
+      existing.label = it.name || it.role;
+      existing.visible = true;
+      added++;
+    } else {
+      list.push({
+        id: "rp_" + Date.now() + "_" + idx,
+        role: it.role,
+        label: it.name || it.role,
+        rt_start: rt0,
+        rt_end: rt1,
+        visible: true,
+      });
+      added++;
+    }
+  });
+  state.cmpShowRegions = true;
+  state.openCards.reaction = true;
+  syncCollapsibleCards();
+  renderCompareTab();
+  toast(t("toastRxnSentMonitor")(added));
+}
+
+function loadSuzukiExampleIntoMolply() {
+  ensureMolplyIframeLoaded();
+  const fr = document.getElementById("molplyFrame");
+  const sendLoad = () => {
+    try {
+      fr?.contentWindow?.postMessage({ type: "molply:load", molfile: SUZUKI_EXAMPLE_MOL, name: "Suzuki Coupling Example" }, "*");
+      toast(t("toastRxnExampleLoaded"));
+    } catch {}
+  };
+  if (state.rxnMeta.connected) sendLoad();
+  else setTimeout(sendLoad, 1200);
+}
+
+let molplyChangeTimer = null;
+function handleMolplyMessage(event) {
+  const d = event?.data;
+  if (!d || typeof d !== "object") return;
+  if (d.type === "molply:ready") {
+    state.rxnMeta.connected = true;
+    const stEl = document.getElementById("rxnSyncStatus");
+    if (stEl) stEl.textContent = t("rxnStatusReady")(state.rxnItems.length, state.rxnMeta.arrows);
+    return;
+  }
+  if (d.type === "molply:change" || d.type === "molply:export") {
+    state.rxnMeta.connected = true;
+    state.rxnMeta.lastPayload = d.payload || null;
+    if (molplyChangeTimer) clearTimeout(molplyChangeTimer);
+    const runNow = () => {
+      extractMolplyReactionComponents(state.rxnMeta.lastPayload);
+      runReactionAutoMatch(d.type === "molply:export");
+    };
+    if (d.type === "molply:export") runNow();
+    else molplyChangeTimer = setTimeout(runNow, 220);
+  }
+}
 
 // === CANVAS INTERACTIONS ===
 function initCanvasInteractions() {
@@ -5903,6 +6684,26 @@ async function boot() {
   })();
 
   document.getElementById("btnToggleAcq").onclick = () => document.getElementById("rawAcqPre").classList.toggle("hidden");
+
+  if (EDITION !== "stable") {
+    window.addEventListener("message", handleMolplyMessage);
+    document.getElementById("btnRunRxnMatch")?.addEventListener("click", () => {
+      if (state.rxnMeta.lastPayload) extractMolplyReactionComponents(state.rxnMeta.lastPayload);
+      runReactionAutoMatch(true);
+    });
+    document.getElementById("selRxnPol")?.addEventListener("change", () => { if (state.rxnItems.length) runReactionAutoMatch(false); });
+    document.getElementById("inRxnTol")?.addEventListener("change", () => { if (state.rxnItems.length) runReactionAutoMatch(false); });
+    document.getElementById("btnLoadRxnExample")?.addEventListener("click", loadSuzukiExampleIntoMolply);
+    document.getElementById("btnToggleMolplyEditor")?.addEventListener("click", () => {
+      state.rxnMeta.editorOpen = !state.rxnMeta.editorOpen;
+      document.getElementById("molplyEditorWrap")?.classList.toggle("hidden", !state.rxnMeta.editorOpen);
+      const b = document.getElementById("btnToggleMolplyEditor");
+      if (b) b.textContent = state.rxnMeta.editorOpen ? t("btnHideEditor") : t("btnShowEditor");
+    });
+    document.getElementById("btnRxnApplyNames")?.addEventListener("click", applyRxnPeakNames);
+    document.getElementById("btnRxnAddAllEics")?.addEventListener("click", overlayRxnDetectedEics);
+    document.getElementById("btnRxnSendMonitor")?.addEventListener("click", sendRxnToMonitoring);
+  }
 
   initCanvasInteractions();
   window.addEventListener("resize", () => refreshAll());
