@@ -3958,7 +3958,13 @@ function renderSidebar() {
     { key: "uploaded", label: t("folderUploaded"), emptyText: t("emptyUploaded"), runs: getFolderRuns("uploaded") },
     { key: "example",  label: t("folderExample"),  emptyText: t("emptyExample"),  runs: getFolderRuns("example")  },
   ];
-  document.getElementById("sampleList").innerHTML = folders.map((f) => {
+  const listEl = document.getElementById("sampleList");
+  const prevScroll = {};
+  listEl.querySelectorAll(".run-folder[data-folder]").forEach((el) => {
+    const body = el.querySelector(".run-folder-body");
+    if (body) prevScroll[el.dataset.folder] = body.scrollTop;
+  });
+  listEl.innerHTML = folders.map((f) => {
     const isActive = state.activeFolder === f.key;
     const isOpen = !!state.openFolders[f.key];
     return `
@@ -3978,6 +3984,11 @@ function renderSidebar() {
       </div>
     `;
   }).join("");
+  listEl.querySelectorAll(".run-folder[data-folder]").forEach((el) => {
+    const body = el.querySelector(".run-folder-body");
+    const saved = prevScroll[el.dataset.folder];
+    if (body && saved > 0) body.scrollTop = saved;
+  });
 
   const eicEl = document.getElementById("eicChips");
   document.getElementById("eicEmptyHint").classList.toggle("hidden", state.eicTargets.length > 0);
