@@ -2409,10 +2409,17 @@ function simulateIsotopeJS(info, adductName, ms, rtCenter) {
 }
 
 // === CANVAS HELPERS ===
-function setupCanvas(canvas) {
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.parentElement.getBoundingClientRect();
-  const w = Math.max(300, Math.floor(rect.width)), h = Math.max(160, Math.floor(rect.height));
+function setupCanvas(canvas, overrideSize = null) {
+  const dpr = overrideSize?.dpr || window.devicePixelRatio || 1;
+  let w, h;
+  if (overrideSize) {
+    w = Math.max(300, Math.floor(overrideSize.w));
+    h = Math.max(160, Math.floor(overrideSize.h));
+  } else {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    w = Math.max(300, Math.floor(rect.width));
+    h = Math.max(160, Math.floor(rect.height));
+  }
   if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
     canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
   }
@@ -2439,7 +2446,7 @@ function fmtNum(v) {
 }
 
 // === RENDER CHROMATOGRAM ===
-function renderChromatogram(dragBox = null) {
+function renderChromatogram(dragBox = null, overrideSize = null) {
   const run = getActiveRun();
   const canvas = document.getElementById("chromCanvas");
   const wrap = document.getElementById("chromWrap");
@@ -2455,10 +2462,12 @@ function renderChromatogram(dragBox = null) {
   if (!panels.length && run.uv) panels.push("UV");
 
   const defaultH = panels.length >= 3 ? 430 : panels.length === 2 ? 360 : 270;
-  wrap.style.height = (state.chromHeight || defaultH) + "px";
-  wrap.style.width = state.chromWidth ? (state.chromWidth + "px") : "100%";
-  wrap.classList.toggle("custom-width", Boolean(state.chromWidth));
-  const { ctx, w, h } = setupCanvas(canvas);
+  if (!overrideSize) {
+    wrap.style.height = (state.chromHeight || defaultH) + "px";
+    wrap.style.width = state.chromWidth ? (state.chromWidth + "px") : "100%";
+    wrap.classList.toggle("custom-width", Boolean(state.chromWidth));
+  }
+  const { ctx, w, h } = setupCanvas(canvas, overrideSize);
 
   const fs = (state.chromFontScale || 1.0) * 1.1;
   const fYTick = +(10 * fs).toFixed(1);
@@ -2847,16 +2856,16 @@ function renderChromatogram(dragBox = null) {
 }
 
 // === RENDER MASS SPECTRUM ===
-function renderSpectrum(specDragBox = null) {
+function renderSpectrum(specDragBox = null, overrideSize = null) {
   const run = getActiveRun();
   const canvas = document.getElementById("specCanvas");
   const wrap = document.getElementById("specWrap");
-  if (wrap) {
+  if (wrap && !overrideSize) {
     wrap.style.height = (state.specHeight || 340) + "px";
     wrap.style.width = state.specWidth ? (state.specWidth + "px") : "100%";
     wrap.classList.toggle("custom-width", Boolean(state.specWidth));
   }
-  const { ctx, w, h } = setupCanvas(canvas);
+  const { ctx, w, h } = setupCanvas(canvas, overrideSize);
   const topBar = document.getElementById("topIonsBar");
   lastSpecLabels = [];
 
@@ -5079,8 +5088,18 @@ function exportCSV() {
 }
 function exportReportHTML() {
   const run = getActiveRun(); if (!run) return;
-  const imgUrl = canvasToPngDataUrl(document.getElementById("chromCanvas"));
-  const specUrl = canvasToPngDataUrl(document.getElementById("specCanvas"));
+  const panelCount = (state.showUV && run.uv ? 1 : 0) + ((state.showTIC || state.showBPC) && run.ms ? 1 : 0) + (state.eicTargets.length && run.ms ? 1 : 0);
+  const reportChromH = panelCount >= 3 ? 450 : panelCount === 2 ? 380 : 280;
+  let imgUrl = "", specUrl = "";
+  try {
+    renderChromatogram(null, { w: 920, h: reportChromH, dpr: 2 });
+    imgUrl = canvasToPngDataUrl(document.getElementById("chromCanvas"));
+    renderSpectrum(null, { w: 610, h: 280, dpr: 2 });
+    specUrl = canvasToPngDataUrl(document.getElementById("specCanvas"));
+  } finally {
+    renderChromatogram();
+    renderSpectrum();
+  }
   const m = run.metadata;
   const ar = getEffectiveAnalysisRange(run);
   const arMeta = ar.isCustom ? ` | Analysis Range: ${ar.start.toFixed(2)}–${ar.end.toFixed(2)} min.` : "";
@@ -5094,12 +5113,12 @@ function exportReportHTML() {
       </div>`
     : "";
   const html = `<!DOCTYPE html><html lang="${state.lang}"><head><meta charset="utf-8"><title>MolPly-LCMS Report — ${m.sample_name}</title>
-  <style>body{font-family:-apple-system,sans-serif;max-width:920px;margin:24px auto;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px 10px;text-align:left}th{background:#f1f5f9}img{max-width:100%;border:1px solid #e2e8f0;border-radius:8px;margin:8px 0}</style></head>
+  <style>body{font-family:-apple-system,sans-serif;max-width:920px;margin:24px auto;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #e2e8f0;padding:6px 10px;text-align:left}th{background:#f1f5f9}img{display:block;max-width:100%;height:auto;border:1px solid #e2e8f0;border-radius:8px;margin:8px 0;background:#fff}img.report-chrom{width:100%}img.report-spec{width:66.7%;max-width:610px}</style></head>
   <body><h1>MolPly-LCMS Analytical Report: ${m.sample_name}</h1>
   <p style="color:#64748b">Instrument: ${m.instrument} | Method: ${m.method_name} | Acquired: ${m.acquired_at} | Solvents: ${m.solvent_a} / ${m.solvent_b} (${m.flow_ml_min} mL/min)${arMeta}</p>
   ${purityBlock}
-  <h2>Chromatogram</h2><img src="${imgUrl}" />
-  <h2>Mass Spectrum</h2><img src="${specUrl}" />
+  <h2>Chromatogram</h2><img class="report-chrom" src="${imgUrl}" />
+  <h2>Mass Spectrum</h2><img class="report-spec" src="${specUrl}" />
   <h2>Peak Table (Area %)</h2><table><thead><tr><th>#</th><th>Label</th><th>RT (min.)</th><th>Range</th><th>Area</th><th>Area %</th><th>Purity %</th><th>MS Purity</th><th>Base m/z</th></tr></thead>
   <tbody>${lastPeaks.map((p) => `<tr><td>${p.peak_no}</td><td>${p.label}${p.is_major ? " ★" : ""}</td><td>${p.rt.toFixed(3)} min.</td><td>${p.rt_start.toFixed(2)}–${p.rt_end.toFixed(2)} min.</td><td>${p.area.toFixed(2)}</td><td><strong>${p.area_pct.toFixed(2)}%</strong></td><td>${p.excluded ? "Excluded" : (p.purity_pct != null ? p.purity_pct.toFixed(2) + "%" : "-")}</td><td>${p.ms_purity?.score != null ? p.ms_purity.score.toFixed(1) + "%" : "-"}</td><td>${p.base_peak_mz ?? "-"}</td></tr>`).join("")}</tbody></table></body></html>`;
   downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), `${m.sample_name}_report.html`);
