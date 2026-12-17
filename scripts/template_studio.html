@@ -414,6 +414,10 @@
           <span data-i18n="menuExportSpecPng"></span>
           <span class="dropdown-sub">.png</span>
         </button>
+        <button class="dropdown-item" id="btnExportCmpPng" type="button">
+          <span data-i18n="menuExportCmpPng"></span>
+          <span class="dropdown-sub">.png</span>
+        </button>
         <button class="dropdown-item" id="btnExportSpecCsv" type="button">
           <span data-i18n="menuExportSpecCsv"></span>
           <span class="dropdown-sub">.csv</span>
@@ -892,7 +896,10 @@
                 <button class="btn btn-sm" id="btnCmpImportPeaks" type="button" data-i18n="btnCmpImportPeaks"></button>
               </span>
             </div>
-            <span id="cmpModeHint" style="font-size:11px;color:var(--muted);"></span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span id="cmpModeHint" style="font-size:11px;color:var(--muted);"></span>
+              <button class="btn btn-sm" id="btnQuickCopyCmp" type="button" data-i18n="btnCopyImg"></button>
+            </div>
           </div>
           <div id="cmpOffsetBar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid #f1f5f9;font-size:11.5px;">
             <strong style="color:#475569;" data-i18n="lblCmpSpacing"></strong>
@@ -994,6 +1001,7 @@ const I18N = {
     menuExportPng: "크로마토그램 이미지 (PNG)",
     menuCopyChrom: "크로마토그램 이미지 복사",
     menuExportSpecPng: "매스 스펙트럼 이미지 (PNG)",
+    menuExportCmpPng: "다중 스펙트럼 이미지 (PNG)",
     menuExportSpecCsv: "매스 스펙트럼 데이터 (CSV)",
     menuCopySpec: "매스 스펙트럼 이미지 복사",
     btnCopyImg: "이미지 복사",
@@ -1171,15 +1179,18 @@ const I18N = {
     toastHtml: "HTML 리포트를 저장했습니다.",
     toastPng: "크로마토그램 PNG 이미지를 저장했습니다.",
     toastSpecPng: "매스 스펙트럼 PNG 이미지를 저장했습니다.",
+    toastCmpPng: "다중 스펙트럼 PNG 이미지를 저장했습니다.",
     toastSpecCsv: "매스 스펙트럼 CSV 파일을 저장했습니다.",
     toastCopyChrom: "크로마토그램 이미지를 클립보드에 복사했습니다.",
     toastCopySpec: "매스 스펙트럼 이미지를 클립보드에 복사했습니다.",
+    toastCopyCmp: "다중 스펙트럼 이미지를 클립보드에 복사했습니다.",
     toastUndo: "이전 상태로 되돌렸습니다. (Ctrl+Z)",
     toastUndoEmpty: "되돌릴 이전 상태가 없습니다.",
     toastResetChrom: "크로마토그램을 초기 상태로 되돌렸습니다.",
     toastResetSpec: "Mass Spectrum을 초기 상태로 되돌렸습니다.",
     toastUploaded: (n) => `${n}개의 Agilent .D 샘플을 브라우저에서 직접 파싱했습니다!`,
     errNoSpec: "내보내거나 복사할 매스 스펙트럼이 없습니다.",
+    errNoCmp: "내보내거나 복사할 다중 스펙트럼이 없습니다.",
     errCopyUnsupported: "이 브라우저에서는 이미지 클립보드 복사가 지원되지 않습니다.",
     errCopyFailed: "이미지 클립보드 복사에 실패했습니다. 브라우저 권한을 확인하세요.",
     errNoValidD: "업로드된 파일에서 유효한 Agilent .D 폴더(.ch / .MS)를 찾지 못했습니다.",
@@ -1234,6 +1245,7 @@ const I18N = {
     menuExportPng: "Chromatogram Image (PNG)",
     menuCopyChrom: "Copy Chromatogram Image",
     menuExportSpecPng: "Mass Spectrum Image (PNG)",
+    menuExportCmpPng: "Multi-Spectrum Image (PNG)",
     menuExportSpecCsv: "Mass Spectrum Data (CSV)",
     menuCopySpec: "Copy Mass Spectrum Image",
     btnCopyImg: "Copy Image",
@@ -1411,15 +1423,18 @@ const I18N = {
     toastHtml: "Exported HTML analytical report.",
     toastPng: "Saved chromatogram PNG.",
     toastSpecPng: "Saved mass spectrum PNG.",
+    toastCmpPng: "Saved multi-spectrum PNG.",
     toastSpecCsv: "Exported mass spectrum CSV.",
     toastCopyChrom: "Copied chromatogram image to clipboard.",
     toastCopySpec: "Copied mass spectrum image to clipboard.",
+    toastCopyCmp: "Copied multi-spectrum image to clipboard.",
     toastUndo: "Undid last change. (Ctrl+Z)",
     toastUndoEmpty: "Nothing to undo.",
     toastResetChrom: "Reset chromatogram to default view.",
     toastResetSpec: "Reset mass spectrum to default view.",
     toastUploaded: (n) => `Parsed ${n} Agilent .D run(s) locally in browser!`,
     errNoSpec: "No mass spectrum selected to export or copy.",
+    errNoCmp: "No multi-spectrum chart available to export or copy.",
     errCopyUnsupported: "Clipboard image copy is not supported in this browser.",
     errCopyFailed: "Failed to copy image to clipboard. Check browser permissions.",
     errNoValidD: "No valid Agilent .D folders (.ch / .MS) found in uploaded files.",
@@ -5948,6 +5963,18 @@ async function copyCanvasImage(canvasId, okKey, requireSpec = false) {
 }
 function copyChromImage() { return copyCanvasImage("chromCanvas", "toastCopyChrom", false); }
 function copySpecImage()  { return copyCanvasImage("specCanvas", "toastCopySpec", true); }
+function copyCmpImage() {
+  if (!lastCmpGeom) { toast(t("errNoCmp"), true); return; }
+  return copyCanvasImage("cmpCanvas", "toastCopyCmp", false);
+}
+function exportCmpPng() {
+  if (!lastCmpGeom) { toast(t("errNoCmp"), true); return; }
+  const a = document.createElement("a");
+  a.href = canvasToPngDataUrl(document.getElementById("cmpCanvas"));
+  a.download = `multi_spectrum_${state.cmpSig.toLowerCase()}_${state.cmpMode}.png`;
+  a.click();
+  toast(t("toastCmpPng"));
+}
 function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -6227,10 +6254,12 @@ async function boot() {
   document.getElementById("btnExportHtml").onclick = exportReportHTML;
   document.getElementById("btnExportPng").onclick = exportChromPng;
   document.getElementById("btnExportSpecPng").onclick = exportSpectrumPng;
+  document.getElementById("btnExportCmpPng").onclick = exportCmpPng;
   document.getElementById("btnExportSpecCsv").onclick = exportSpectrumCSV;
   // On-card image copy buttons
   document.getElementById("btnQuickCopyChrom").onclick = copyChromImage;
   document.getElementById("btnQuickCopySpec").onclick = copySpecImage;
+  document.getElementById("btnQuickCopyCmp").onclick = copyCmpImage;
 
   // Per-chart font scale controls (60% – 220%, step 10%)
   const setChromFontScale = (v) => {
