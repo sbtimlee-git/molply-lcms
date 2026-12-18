@@ -1226,7 +1226,8 @@ const I18N = {
     colRxnMass: "분자식 · Mass",
     colRxnPeakRt: "매칭 피크 / RT",
     colRxnAdducts: "검출 Adduct (m/z)",
-    colRxnIso: "동위원소",
+    colRxnIso: "동위원소 매칭률",
+    rxnHalogenTag: "Br/Cl 특징",
     rxnStatusReady: (n, a) => `MolPly 연결됨 · 구조 ${n}개${a ? ` · 화살표 ${a}개` : ""}`,
     rxnStatusLoading: "MolPly 로딩 중...",
     rxnFoundBadge: "검출됨",
@@ -1470,7 +1471,8 @@ const I18N = {
     colRxnMass: "Formula · Mass",
     colRxnPeakRt: "Matched Peak / RT",
     colRxnAdducts: "Detected Adducts (m/z)",
-    colRxnIso: "Isotope",
+    colRxnIso: "Isotope Match",
+    rxnHalogenTag: "Br/Cl signature",
     rxnStatusReady: (n, a) => `MolPly Connected · ${n} structure(s)${a ? ` · ${a} arrow(s)` : ""}`,
     rxnStatusLoading: "Loading MolPly...",
     rxnFoundBadge: "Detected",
@@ -4629,7 +4631,7 @@ window.addEIC = (mz, label, tol = 0.5) => {
 window.removeEIC = (id) => { pushUndo(); state.eicTargets = state.eicTargets.filter((et) => et.id !== id); delete state.zoomY.EIC; refreshAll(); };
 window.updatePeakLabel = (id, val) => {
   const item = state.peakRanges.find((r) => r.id === id);
-  if (item) item.label = val;
+  if (item) { item.label = val; item._rxnAuto = false; }
   const pk = lastPeaks.find((p) => p.id === id);
   if (pk) pk.label = val;
   if (lastPuritySummary?.majorPeak?.id === id) renderMajorPurityPanel(lastPuritySummary);
@@ -5105,6 +5107,7 @@ function runReactionAutoMatch(showToast = true) {
     }
   }
 
+  syncRxnMatchedPeakNames(false);
   renderRxnMatchResults();
   if (showToast && state.rxnItems.length) {
     toast(t("toastRxnMatched")(detectedCount, state.rxnItems.length));
@@ -5160,16 +5163,16 @@ function renderRxnMatchResults() {
         peakHtml = `<span class="mono" style="cursor:pointer;color:#0f766e;" onclick="rxnJumpMs(${m.best.bestRt.toFixed(3)})">RT ${m.best.bestRt.toFixed(2)}m</span>`;
       }
     }
-    const extraHits = ok && m.hits.length > 2 ? ` <span class="badge mono" style="background:#f1f5f9;color:#64748b;" title="${m.hits.slice(2).map((h) => `${h.adduct} ${h.mzEx.toFixed(2)}`).join(', ')}">+${m.hits.length - 2}</span>` : "";
+    const extraHits = ok && m.hits.length > 2 ? ` <span class="badge mono" style="background:#f1f5f9;color:#64748b;" title="${m.hits.slice(2).map((h) => `${h.adduct} ${h.mzEx.toFixed(2)} (${h.pct.toFixed(1)}%)`).join(', ')}">+${m.hits.length - 2}</span>` : "";
     const adductHtml = m?.error
       ? `<span class="badge" style="background:#fff1f2;color:var(--rose);">${m.error}</span>`
       : ok
         ? m.hits.slice(0, 2).map((h, hi) =>
-            `<span class="badge mono" style="margin:1px 2px;background:${hi === 0 ? '#ecfdf5' : '#f8fafc'};color:${hi === 0 ? '#047857' : '#475569'};border:1px solid ${hi === 0 ? '#a7f3d0' : '#e2e8f0'};">${h.adduct} ${h.mzEx.toFixed(2)}</span>`
+            `<span class="badge mono" style="margin:1px 2px;background:${hi === 0 ? '#ecfdf5' : '#f8fafc'};color:${hi === 0 ? '#047857' : '#475569'};border:1px solid ${hi === 0 ? '#a7f3d0' : '#e2e8f0'};">${h.adduct} ${h.mzEx.toFixed(2)} <span style="opacity:0.8;">(${h.pct.toFixed(1)}%)</span></span>`
           ).join("") + extraHits
         : (m?.best ? `<span class="mono" style="color:#94a3b8;font-size:11px;">${m.best.adduct} ${m.best.mzEx.toFixed(2)}</span>` : "-");
     const isoHtml = (ok && m.isoCosine !== null)
-      ? `<span class="badge badge-teal mono">${(m.isoCosine * 100).toFixed(1)}%</span>${m.hasHal ? ` <span class="badge badge-amber" style="font-size:9.5px;">Br/Cl</span>` : ""}`
+      ? `<span class="badge badge-teal mono">${(m.isoCosine * 100).toFixed(1)}%</span>${m.hasHal ? ` <span class="badge badge-amber" style="font-size:9.5px;" title="${t("badgeHalogen")}">${t("rxnHalogenTag")}</span>` : ""}`
       : `<span style="color:#cbd5e1;">-</span>`;
     const bestMz = m?.best?.mzEx;
     const safeLabel = String(it.name || it.role).replace(/'/g, "");
@@ -5191,7 +5194,7 @@ function renderRxnMatchResults() {
       </td>
       <td class="mono" style="white-space:nowrap;"><strong>${formulaTxt}</strong><div style="font-size:10px;color:#64748b;">Exact ${massTxt}</div></td>
       <td style="white-space:nowrap;">${peakHtml}</td>
-      <td style="max-width:260px;">${adductHtml}</td>
+      <td style="max-width:300px;line-height:1.65;">${adductHtml}</td>
       <td style="white-space:nowrap;">${isoHtml}</td>
       <td style="text-align:right;white-space:nowrap;">${actionsHtml}</td>
     </tr>`;
@@ -5206,11 +5209,13 @@ window.updateRxnRole = (idx, role) => {
   if (!it.userNameEdited && (it.name === prevRole || it.name.startsWith(prevRole + " "))) {
     it.name = role;
   }
+  syncRxnMatchedPeakNames(false);
   renderRxnMatchResults();
 };
 window.updateRxnName = (idx, val) => {
   const it = state.rxnItems[idx]; if (!it) return;
   if (val.trim()) { it.name = val.trim(); it.userNameEdited = true; }
+  syncRxnMatchedPeakNames(false);
   renderRxnMatchResults();
 };
 window.rxnJumpMs = (rt) => {
@@ -5239,27 +5244,58 @@ window.rxnOpenIso = (idx) => {
   document.getElementById("compResults")?.scrollIntoView({ behavior: "smooth", block: "center" });
 };
 
-function applyRxnPeakNames() {
+function syncRxnMatchedPeakNames(force = false) {
   const matched = state.rxnItems.filter((it) => it.match?.isDetected && it.match?.matchedPeak);
-  if (!matched.length) { toast(t("toastRxnNamesNone"), true); return; }
-  pushUndo();
+  if (!matched.length) return 0;
   let updated = 0;
   const usedPeakIds = new Set();
   for (const it of matched) {
     const pkId = it.match.matchedPeak.id;
     if (usedPeakIds.has(pkId)) continue;
     const pr = state.peakRanges.find((r) => r.id === pkId);
-    if (pr) {
-      pr.label = it.name || it.role;
-      usedPeakIds.add(pkId);
+    if (!pr) continue;
+    usedPeakIds.add(pkId);
+    const nextLabel = (it.name || it.role || "").trim();
+    if (!nextLabel) continue;
+    const curLabel = String(pr.label || "").trim();
+    const isDefaultPeak = !curLabel || /^Peak\s+\d+$/i.test(curLabel);
+    if (!force && !isDefaultPeak && !pr._rxnAuto) continue;
+    if (pr.label !== nextLabel) {
+      pr.label = nextLabel;
+      pr._rxnAuto = true;
       updated++;
+    } else if (force) {
+      pr._rxnAuto = true;
     }
+    const lp = lastPeaks.find((p) => p.id === pkId);
+    if (lp) lp.label = pr.label;
+    it.match.matchedPeak.label = pr.label;
   }
-  if (updated > 0) {
+  if (updated > 0 && !force) {
+    renderPeaks();
+    for (const it of matched) {
+      const lp = lastPeaks.find((p) => p.id === it.match.matchedPeak.id);
+      if (lp) it.match.matchedPeak = lp;
+    }
+    renderChromatogram();
+  }
+  return force ? usedPeakIds.size : updated;
+}
+
+function applyRxnPeakNames() {
+  const matched = state.rxnItems.filter((it) => it.match?.isDetected && it.match?.matchedPeak);
+  if (!matched.length) { toast(t("toastRxnNamesNone"), true); return; }
+  pushUndo();
+  const count = syncRxnMatchedPeakNames(true);
+  if (count > 0) {
     state.showPeakName = true;
     refreshAll();
-    runReactionAutoMatch(false);
-    toast(t("toastRxnNamesApplied")(updated));
+    for (const it of matched) {
+      const lp = lastPeaks.find((p) => p.id === it.match.matchedPeak.id);
+      if (lp) it.match.matchedPeak = lp;
+    }
+    renderRxnMatchResults();
+    toast(t("toastRxnNamesApplied")(count));
   } else {
     toast(t("toastRxnNamesNone"), true);
   }
