@@ -896,8 +896,14 @@
                 <button class="btn btn-sm" id="btnCmpImportPeaks" type="button" data-i18n="btnCmpImportPeaks"></button>
               </span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span id="cmpModeHint" style="font-size:11px;color:var(--muted);"></span>
+              <div class="font-ctrl">
+                <span class="font-ctrl-lbl" data-i18n="lblFont"></span>
+                <button class="font-ctrl-btn" id="btnCmpFontDec" type="button">A−</button>
+                <button class="font-ctrl-val" id="btnCmpFontReset" type="button" title="Reset 100%">100%</button>
+                <button class="font-ctrl-btn" id="btnCmpFontInc" type="button">A+</button>
+              </div>
               <button class="btn btn-sm" id="btnQuickCopyCmp" type="button" data-i18n="btnCopyImg"></button>
             </div>
           </div>
@@ -923,6 +929,10 @@
         <div class="canvas-wrap" id="cmpWrap" style="height:340px;">
           <canvas id="cmpCanvas"></canvas>
           <div class="tooltip" id="cmpTip"></div>
+          <div class="rz-b" data-rz-target="cmp" data-rz-dir="s" title="Drag to resize height (double-click to reset)"></div>
+          <div class="rz-r" data-rz-target="cmp" data-rz-dir="e" title="Drag to resize width (double-click to reset)"></div>
+          <div class="rz-se" data-rz-target="cmp" data-rz-dir="se" title="Drag to resize (double-click to reset)"></div>
+          <div class="rz-badge hidden" id="cmpSizeBadge"></div>
         </div>
       </div>
 
@@ -1550,10 +1560,13 @@ const state = {
   showPeakShade: false, showPeakName: false, showPeakRt: true, showPeakPct: false,
   chromFontScale: 1.0,
   specFontScale: 1.0,
+  cmpFontScale: 1.0,
   chromWidth: null,
   chromHeight: null,
   specWidth: null,
   specHeight: null,
+  cmpWidth: null,
+  cmpHeight: null,
   baselineCorrect: true,
   msDelayMin: 0.05,
   smoothWindow: 0,
@@ -3715,12 +3728,21 @@ function renderCompareTab(cmpDragBox = null) {
   }
 
   const activeRuns = folderRuns.filter((r) => state.compareIds.includes(r.run_id));
+  const fs = state.cmpFontScale || 1.0;
+  const fYTick = +(10 * fs).toFixed(1);
+  const fXTick = +(10 * fs).toFixed(1);
+  const fXTitle = +(11 * fs).toFixed(1);
+  const fLegend = +(10.5 * fs).toFixed(1);
+  const fRegion = +(10 * fs).toFixed(1);
+  const fPreview = +(10.5 * fs).toFixed(1);
   const wrap = document.getElementById("cmpWrap");
   if (wrap) {
-    const targetH = (state.cmpMode === "stacked" && activeRuns.length > 1)
+    const defaultH = (state.cmpMode === "stacked" && activeRuns.length > 1)
       ? Math.max(340, Math.min(760, activeRuns.length * 118 + 56))
       : 340;
-    wrap.style.height = targetH + "px";
+    wrap.style.height = (state.cmpHeight || defaultH) + "px";
+    wrap.style.width = state.cmpWidth ? (state.cmpWidth + "px") : "100%";
+    wrap.classList.toggle("custom-width", Boolean(state.cmpWidth));
   }
   const canvas = document.getElementById("cmpCanvas");
   const { ctx, w, h } = setupCanvas(canvas);
@@ -3729,7 +3751,7 @@ function renderCompareTab(cmpDragBox = null) {
     lastCmpGeom = null;
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "#94a3b8";
-    ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = `${+(12 * fs).toFixed(1)}px -apple-system, BlinkMacSystemFont, sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText(emptyMsg, w / 2, h / 2);
     if (tbl) tbl.innerHTML = "";
@@ -3768,7 +3790,9 @@ function renderCompareTab(cmpDragBox = null) {
     return { run, rt, y, color: PALETTE[idx % PALETTE.length] };
   });
 
-  const padL = 56, padR = 16, padB = 34;
+  const padL = Math.round(56 * Math.max(0.85, fs));
+  const padR = Math.round(16 * Math.max(0.9, fs));
+  const padB = Math.round(34 * Math.max(0.85, fs));
   const fullX1 = Math.max(...traces.map((tr) => tr.rt[tr.rt.length - 1] || 13), 1);
   const rtStart = state.cmpZoomX ? Math.max(0, state.cmpZoomX[0]) : 0;
   const rtEnd = state.cmpZoomX ? Math.min(fullX1, state.cmpZoomX[1]) : fullX1;
@@ -3779,13 +3803,13 @@ function renderCompareTab(cmpDragBox = null) {
   const lanes = [];
 
   if (state.cmpMode === "stacked") {
-    const padT = 14;
-    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const padT = Math.round(14 * Math.max(0.85, fs));
+    const plotW = Math.max(80, w - padL - padR), plotH = Math.max(60, h - padT - padB);
     const x0 = rtStart, x1 = rtEnd;
     const xToPx = (x) => padL + (x - x0) / Math.max(1e-6, x1 - x0) * plotW;
     const pxToX = (px) => x0 + (px - padL) / Math.max(1, plotW) * (x1 - x0);
-    const gap = traces.length > 1 ? 10 : 0;
-    const laneH = (plotH - gap * (traces.length - 1)) / Math.max(1, traces.length);
+    const gap = traces.length > 1 ? Math.round(10 * Math.max(0.85, fs)) : 0;
+    const laneH = Math.max(36, (plotH - gap * (traces.length - 1)) / Math.max(1, traces.length));
     const xTicks = niceTicks(x0, x1, 8);
 
     const [yMin, yMax] = state.cmpZoomY
@@ -3821,18 +3845,20 @@ function renderCompareTab(cmpDragBox = null) {
           if (idx === 0) {
             if (rp.label) {
               const midX = (a + b) / 2;
-              const lblY = top + (rIdx % 2 === 0 ? 13 : 27);
-              ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+              ctx.font = `700 ${fRegion}px -apple-system, BlinkMacSystemFont, sans-serif`;
               const tw = ctx.measureText(rp.label).width;
-              const pillW = tw + 10, pillH = 15;
+              const pillW = tw + Math.round(10 * fs), pillH = Math.round(15 * fs);
+              const pillTop = top + Math.round(3 * fs) + (rIdx % 2 === 0 ? 0 : pillH + 2);
               ctx.fillStyle = st.badgeBg;
               ctx.strokeStyle = st.badgeBd;
               ctx.lineWidth = 1;
-              ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
-              ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+              ctx.fillRect(midX - pillW / 2, pillTop, pillW, pillH);
+              ctx.strokeRect(midX - pillW / 2, pillTop, pillW, pillH);
               ctx.fillStyle = st.badgeFg;
               ctx.textAlign = "center";
-              ctx.fillText(rp.label, midX, lblY + 1);
+              ctx.textBaseline = "middle";
+              ctx.fillText(rp.label, midX, pillTop + pillH / 2 + 0.5);
+              ctx.textBaseline = "alphabetic";
             }
             regionHandles.push({ id: rp.id, a, b });
           }
@@ -3846,9 +3872,9 @@ function renderCompareTab(cmpDragBox = null) {
         const py = yToPx(yt);
         if (py < top - 1 || py > bot + 1) continue;
         ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
-        ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+        ctx.fillStyle = "#64748b"; ctx.font = `${fYTick}px ui-monospace, monospace`; ctx.textAlign = "right";
         const lbl = (!state.cmpZoomY && isMaxNorm) ? String(Math.round(yt)) : fmtNum(yt);
-        ctx.fillText(lbl, padL - 6, py + 3);
+        ctx.fillText(lbl, padL - 6, py + Math.round(3.5 * fs));
       }
       for (const xt of xTicks) {
         const px = xToPx(xt);
@@ -3869,25 +3895,28 @@ function renderCompareTab(cmpDragBox = null) {
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
       ctx.strokeRect(padL, top, plotW, laneH);
 
-      ctx.font = "600 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.font = `600 ${fLegend}px -apple-system, BlinkMacSystemFont, sans-serif`;
       const nameTxt = tr.run.metadata.sample_name;
       const nameW = ctx.measureText(nameTxt).width;
+      const badgeH = Math.round(16 * fs);
+      const swW = Math.round(9 * fs), swH = Math.max(3, Math.round(4 * fs));
       ctx.fillStyle = "rgba(255,255,255,0.88)";
-      ctx.fillRect(padL + 6, top + 4, nameW + 20, 16);
+      ctx.fillRect(padL + 6, top + 4, nameW + swW + Math.round(12 * fs), badgeH);
       ctx.fillStyle = tr.color;
-      ctx.fillRect(padL + 10, top + 10, 9, 4);
-      ctx.fillStyle = "#1e293b"; ctx.textAlign = "left";
-      ctx.fillText(nameTxt, padL + 23, top + 15);
+      ctx.fillRect(padL + 10, top + 4 + Math.round((badgeH - swH) / 2), swW, swH);
+      ctx.fillStyle = "#1e293b"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(nameTxt, padL + 10 + swW + 4, top + 4 + badgeH / 2 + 0.5);
+      ctx.textBaseline = "alphabetic";
     });
 
     // Shared X axis at bottom
     const fullBot = padT + plotH;
     for (const xt of xTicks) {
-      ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "center";
-      ctx.fillText(xt.toFixed(1), xToPx(xt), fullBot + 14);
+      ctx.fillStyle = "#64748b"; ctx.font = `${fXTick}px ui-monospace, monospace`; ctx.textAlign = "center";
+      ctx.fillText(xt.toFixed(1), xToPx(xt), fullBot + Math.round(13.5 * fs));
     }
-    ctx.fillStyle = "#475569"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("Retention Time (min.)", padL + plotW / 2, h - 4);
+    ctx.fillStyle = "#475569"; ctx.font = `600 ${fXTitle}px sans-serif`; ctx.textAlign = "center";
+    ctx.fillText("Retention Time (min.)", padL + plotW / 2, h - Math.max(3, Math.round(4 * fs)));
 
     if (cmpDragBox) {
       const ax = Math.max(padL, Math.min(cmpDragBox.x0, cmpDragBox.x1));
@@ -3910,9 +3939,9 @@ function renderCompareTab(cmpDragBox = null) {
         if (bx - ax > 8) {
           const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
           const previewLbl = makeUniqueRegionLabel("", folderRegions);
-          ctx.font = "700 10.5px ui-monospace, monospace";
+          ctx.font = `700 ${fPreview}px ui-monospace, monospace`;
           ctx.fillStyle = st.badgeFg; ctx.textAlign = "center";
-          ctx.fillText(`${previewLbl}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
+          ctx.fillText(`${previewLbl}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + Math.round(14 * fs));
         }
       }
     }
@@ -3920,8 +3949,8 @@ function renderCompareTab(cmpDragBox = null) {
     lastCmpGeom = { mode: "stacked", padL, padT, plotW, plotH, x0, x1, fullX1, xToPx, pxToX, regionHandles, lanes };
   } else {
     // OVERLAY MODE (flat, Y-only spacing, or Diagonal waterfall spacing)
-    const padT = 26;
-    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const padT = Math.round(26 * Math.max(0.85, fs));
+    const plotW = Math.max(80, w - padL - padR), plotH = Math.max(60, h - padT - padB);
     const nTr = traces.length;
     const yStep = nTr > 1 ? (state.cmpOffsetY / 100) * baseMax : 0;
     const xShiftRt = (nTr > 1 && state.cmpOffsetType === "diag") ? (state.cmpOffsetX / 100) * rtSpan : 0;
@@ -3954,18 +3983,20 @@ function renderCompareTab(cmpDragBox = null) {
         ctx.setLineDash([]);
         if (rp.label) {
           const midX = (a + b) / 2;
-          const lblY = padT + (idx % 2 === 0 ? 13 : 27);
-          ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.font = `700 ${fRegion}px -apple-system, BlinkMacSystemFont, sans-serif`;
           const tw = ctx.measureText(rp.label).width;
-          const pillW = tw + 10, pillH = 15;
+          const pillW = tw + Math.round(10 * fs), pillH = Math.round(15 * fs);
+          const pillTop = padT + Math.round(3 * fs) + (idx % 2 === 0 ? 0 : pillH + 2);
           ctx.fillStyle = st.badgeBg;
           ctx.strokeStyle = st.badgeBd;
           ctx.lineWidth = 1;
-          ctx.fillRect(midX - pillW / 2, lblY - 10, pillW, pillH);
-          ctx.strokeRect(midX - pillW / 2, lblY - 10, pillW, pillH);
+          ctx.fillRect(midX - pillW / 2, pillTop, pillW, pillH);
+          ctx.strokeRect(midX - pillW / 2, pillTop, pillW, pillH);
           ctx.fillStyle = st.badgeFg;
           ctx.textAlign = "center";
-          ctx.fillText(rp.label, midX, lblY + 1);
+          ctx.textBaseline = "middle";
+          ctx.fillText(rp.label, midX, pillTop + pillH / 2 + 0.5);
+          ctx.textBaseline = "alphabetic";
         }
         regionHandles.push({ id: rp.id, a, b });
       });
@@ -3980,15 +4011,15 @@ function renderCompareTab(cmpDragBox = null) {
         const py = yToPx(yt);
         if (py < padT || py > padT + plotH) continue;
         ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
-        ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
-        ctx.fillText(isMaxNorm ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + 3);
+        ctx.fillStyle = "#64748b"; ctx.font = `${fYTick}px ui-monospace, monospace`; ctx.textAlign = "right";
+        ctx.fillText(isMaxNorm ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + Math.round(3.5 * fs));
       }
       traces.forEach((tr, idx) => {
         if (idx === 0) return;
         const py = yToPx(idx * yStep);
         if (py < padT || py > padT + plotH) return;
         ctx.fillStyle = tr.color;
-        ctx.beginPath(); ctx.arc(padL - 8, py, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(padL - 8, py, Math.max(2.5, 3 * fs), 0, Math.PI * 2); ctx.fill();
       });
     } else {
       const yTicks = (!state.cmpZoomY && isMaxNorm) ? [0, 25, 50, 75, 100] : niceTicks(yMin, yMax, 5);
@@ -3996,20 +4027,20 @@ function renderCompareTab(cmpDragBox = null) {
         const py = yToPx(yt);
         if (py < padT - 1 || py > padT + plotH + 1) continue;
         ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
-        ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
-        ctx.fillText((!state.cmpZoomY && isMaxNorm) ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + 3);
+        ctx.fillStyle = "#64748b"; ctx.font = `${fYTick}px ui-monospace, monospace`; ctx.textAlign = "right";
+        ctx.fillText((!state.cmpZoomY && isMaxNorm) ? String(Math.round(yt)) : fmtNum(yt), padL - 6, py + Math.round(3.5 * fs));
       }
     }
 
     for (const xt of niceTicks(rtStart, rtEnd, 8)) {
       const px = xToPx(xt);
       if (px < padL - 2 || px > padL + plotW + 2) continue;
-      ctx.fillStyle = "#64748b"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "center";
-      ctx.fillText(xt.toFixed(1), px, padT + plotH + 14);
+      ctx.fillStyle = "#64748b"; ctx.font = `${fXTick}px ui-monospace, monospace`; ctx.textAlign = "center";
+      ctx.fillText(xt.toFixed(1), px, padT + plotH + Math.round(13.5 * fs));
     }
     ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(padL, padT, plotW, plotH);
-    ctx.fillStyle = "#475569"; ctx.font = "600 11px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("Retention Time (min.)", padL + plotW / 2, h - 4);
+    ctx.fillStyle = "#475569"; ctx.font = `600 ${fXTitle}px sans-serif`; ctx.textAlign = "center";
+    ctx.fillText("Retention Time (min.)", padL + plotW / 2, h - Math.max(3, Math.round(4 * fs)));
 
     // Draw traces back-to-front so front trace (idx=0) sits cleanly on top
     for (let idx = traces.length - 1; idx >= 0; idx--) {
@@ -4038,12 +4069,16 @@ function renderCompareTab(cmpDragBox = null) {
 
     // Legend along top
     let lx = padL + 4;
+    const legCy = padT / 2;
+    const legSwW = Math.round(10 * fs), legSwH = Math.max(3, Math.round(4 * fs));
+    ctx.font = `${fLegend}px sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     traces.forEach((tr) => {
-      ctx.fillStyle = tr.color; ctx.fillRect(lx, 10, 10, 4);
-      ctx.fillStyle = "#334155"; ctx.font = "10.5px sans-serif"; ctx.textAlign = "left";
-      ctx.fillText(tr.run.metadata.sample_name, lx + 14, 15);
-      lx += ctx.measureText(tr.run.metadata.sample_name).width + 28;
+      ctx.fillStyle = tr.color; ctx.fillRect(lx, Math.round(legCy - legSwH / 2), legSwW, legSwH);
+      ctx.fillStyle = "#334155";
+      ctx.fillText(tr.run.metadata.sample_name, lx + legSwW + 4, legCy + 0.5);
+      lx += ctx.measureText(tr.run.metadata.sample_name).width + legSwW + Math.round(18 * fs);
     });
+    ctx.textBaseline = "alphabetic";
 
     if (cmpDragBox) {
       const ax = Math.max(padL, Math.min(cmpDragBox.x0, cmpDragBox.x1));
@@ -4066,9 +4101,9 @@ function renderCompareTab(cmpDragBox = null) {
         if (bx - ax > 8) {
           const rA = Math.max(0, pxToX(ax)), rB = Math.min(fullX1, pxToX(bx));
           const previewLbl = makeUniqueRegionLabel("", folderRegions);
-          ctx.font = "700 10.5px ui-monospace, monospace";
+          ctx.font = `700 ${fPreview}px ui-monospace, monospace`;
           ctx.fillStyle = st.badgeFg; ctx.textAlign = "center";
-          ctx.fillText(`${previewLbl}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + 14);
+          ctx.fillText(`${previewLbl}: ${rA.toFixed(2)}–${rB.toFixed(2)} min.`, (ax + bx) / 2, padT + Math.round(14 * fs));
         }
       }
     }
@@ -4307,9 +4342,10 @@ function captureUndoSnapshot() {
     activeRunId: state.activeRunId,
     showUV: state.showUV, showTIC: state.showTIC, showBPC: state.showBPC, showBL: state.showBL,
     showPeakShade: state.showPeakShade, showPeakName: state.showPeakName, showPeakRt: state.showPeakRt, showPeakPct: state.showPeakPct,
-    chromFontScale: state.chromFontScale, specFontScale: state.specFontScale,
+    chromFontScale: state.chromFontScale, specFontScale: state.specFontScale, cmpFontScale: state.cmpFontScale,
     chromWidth: state.chromWidth, chromHeight: state.chromHeight,
     specWidth: state.specWidth, specHeight: state.specHeight,
+    cmpWidth: state.cmpWidth, cmpHeight: state.cmpHeight,
     gridCols: pair ? pair.style.gridTemplateColumns : "",
     baselineCorrect: state.baselineCorrect,
     msDelayMin: state.msDelayMin,
@@ -4350,8 +4386,11 @@ function undoLastAction() {
   state.showUV = s.showUV; state.showTIC = s.showTIC; state.showBPC = s.showBPC; state.showBL = s.showBL;
   state.showPeakShade = s.showPeakShade; state.showPeakName = s.showPeakName; state.showPeakRt = s.showPeakRt; state.showPeakPct = s.showPeakPct;
   state.chromFontScale = s.chromFontScale; state.specFontScale = s.specFontScale;
+  state.cmpFontScale = s.cmpFontScale !== undefined ? s.cmpFontScale : 1.0;
   state.chromWidth = s.chromWidth; state.chromHeight = s.chromHeight;
   state.specWidth = s.specWidth; state.specHeight = s.specHeight;
+  state.cmpWidth = s.cmpWidth !== undefined ? s.cmpWidth : null;
+  state.cmpHeight = s.cmpHeight !== undefined ? s.cmpHeight : null;
   state.baselineCorrect = s.baselineCorrect;
   state.msDelayMin = s.msDelayMin;
   state.smoothWindow = s.smoothWindow;
@@ -4385,6 +4424,8 @@ function undoLastAction() {
   document.getElementById("lblSmooth").textContent = state.smoothWindow === 0 ? "Off" : `${state.smoothWindow} pts`;
   document.getElementById("btnChromFontReset").textContent = Math.round(state.chromFontScale * 100) + "%";
   document.getElementById("btnSpecFontReset").textContent = Math.round(state.specFontScale * 100) + "%";
+  const cmpFontBtn = document.getElementById("btnCmpFontReset");
+  if (cmpFontBtn) cmpFontBtn.textContent = Math.round(state.cmpFontScale * 100) + "%";
   const unitBtn = document.getElementById("btnSpecUnit");
   if (unitBtn) unitBtn.textContent = state.specRel ? "%" : "Counts";
 
@@ -5984,10 +6025,11 @@ function downloadBlob(blob, name) {
 function initChartResizers() {
   const handles = document.querySelectorAll("[data-rz-target]");
   handles.forEach((handle) => {
-    const target = handle.dataset.rzTarget; // "chrom" | "spec"
+    const target = handle.dataset.rzTarget; // "chrom" | "spec" | "cmp"
     const dir = handle.dataset.rzDir;       // "s" | "e" | "se"
-    const wrap = document.getElementById(target === "chrom" ? "chromWrap" : "specWrap");
-    const badge = document.getElementById(target === "chrom" ? "chromSizeBadge" : "specSizeBadge");
+    const wrap = document.getElementById(target === "chrom" ? "chromWrap" : target === "spec" ? "specWrap" : "cmpWrap");
+    const badge = document.getElementById(target === "chrom" ? "chromSizeBadge" : target === "spec" ? "specSizeBadge" : "cmpSizeBadge");
+    if (!wrap || !badge) return;
 
     handle.addEventListener("dblclick", (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -5998,11 +6040,14 @@ function initChartResizers() {
         if (pair) pair.style.gridTemplateColumns = "";
         renderChromatogram();
         renderSpectrum();
-      } else {
+      } else if (target === "spec") {
         state.specWidth = null; state.specHeight = null;
         if (pair) pair.style.gridTemplateColumns = "";
         renderSpectrum();
         renderChromatogram();
+      } else {
+        state.cmpWidth = null; state.cmpHeight = null;
+        renderCompareTab();
       }
     });
 
@@ -6037,7 +6082,7 @@ function initChartResizers() {
             const newW = Math.max(240, Math.min(maxW, Math.round(startW + dx)));
             state.chromWidth = newW >= maxW - 4 ? null : newW;
           }
-        } else {
+        } else if (target === "spec") {
           if (dir === "s" || dir === "se") {
             state.specHeight = Math.max(180, Math.min(800, Math.round(startH + dy)));
           }
@@ -6059,13 +6104,23 @@ function initChartResizers() {
               state.specWidth = newW >= maxW - 4 ? null : newW;
             }
           }
+        } else {
+          if (dir === "s" || dir === "se") {
+            state.cmpHeight = Math.max(200, Math.min(1000, Math.round(startH + dy)));
+          }
+          if (dir === "e" || dir === "se") {
+            const maxW = wrap.parentElement.clientWidth;
+            const newW = Math.max(300, Math.min(maxW, Math.round(startW + dx)));
+            state.cmpWidth = newW >= maxW - 4 ? null : newW;
+          }
         }
         if (!rafId) {
           rafId = requestAnimationFrame(() => {
             rafId = null;
             if (colsChanged) { renderSpectrum(); renderChromatogram(); }
             else if (target === "chrom") renderChromatogram();
-            else renderSpectrum();
+            else if (target === "spec") renderSpectrum();
+            else renderCompareTab();
             updateBadge();
           });
         }
@@ -6079,8 +6134,12 @@ function initChartResizers() {
         document.body.style.userSelect = "";
         document.body.style.cursor = "";
         badge.classList.add("hidden");
-        renderSpectrum();
-        renderChromatogram();
+        if (target === "cmp") {
+          renderCompareTab();
+        } else {
+          renderSpectrum();
+          renderChromatogram();
+        }
       };
 
       window.addEventListener("mousemove", onMove);
@@ -6278,12 +6337,24 @@ async function boot() {
     document.getElementById("btnSpecFontReset").textContent = Math.round(state.specFontScale * 100) + "%";
     renderSpectrum();
   };
+  const setCmpFontScale = (v) => {
+    const next = Math.max(0.6, Math.min(2.2, Math.round(v * 10) / 10));
+    if (next === state.cmpFontScale) return;
+    pushUndo();
+    state.cmpFontScale = next;
+    const btn = document.getElementById("btnCmpFontReset");
+    if (btn) btn.textContent = Math.round(state.cmpFontScale * 100) + "%";
+    renderCompareTab();
+  };
   document.getElementById("btnChromFontDec").onclick = () => setChromFontScale(state.chromFontScale - 0.1);
   document.getElementById("btnChromFontInc").onclick = () => setChromFontScale(state.chromFontScale + 0.1);
   document.getElementById("btnChromFontReset").onclick = () => setChromFontScale(1.0);
   document.getElementById("btnSpecFontDec").onclick = () => setSpecFontScale(state.specFontScale - 0.1);
   document.getElementById("btnSpecFontInc").onclick = () => setSpecFontScale(state.specFontScale + 0.1);
   document.getElementById("btnSpecFontReset").onclick = () => setSpecFontScale(1.0);
+  document.getElementById("btnCmpFontDec")?.addEventListener("click", () => setCmpFontScale(state.cmpFontScale - 0.1));
+  document.getElementById("btnCmpFontInc")?.addEventListener("click", () => setCmpFontScale(state.cmpFontScale + 0.1));
+  document.getElementById("btnCmpFontReset")?.addEventListener("click", () => setCmpFontScale(1.0));
 
   initChartResizers();
 
