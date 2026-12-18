@@ -782,7 +782,7 @@
             <span class="badge mono" id="rxnSyncStatus" style="font-size:10.5px;">MolPly</span>
           </div>
 
-          <div id="molplyEditorWrap" style="padding:10px 12px;border-bottom:1px solid #f1f5f9;background:#f8fafc;">
+          <div id="molplyEditorWrap" style="padding:10px 12px;border-bottom:1px solid #f1f5f9;background:#f8fafc;overscroll-behavior:contain;">
             <div style="font-size:11px;color:#475569;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <span data-i18n="rxnDrawGuide"></span>
               <a href="https://sbtimlee-git.github.io/molply/" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;font-weight:600;font-size:11px;">MolPly ↗</a>
@@ -790,8 +790,8 @@
             <iframe
               id="molplyFrame"
               data-src="https://sbtimlee-git.github.io/molply/?embed=1"
-              title="MolPly Reaction Structure Editor"
-              style="width:100%;height:500px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;display:block;"
+              title="Reaction Structure Editor"
+              style="width:100%;height:500px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;display:block;overscroll-behavior:none;"
               allow="clipboard-read; clipboard-write"
             ></iframe>
           </div>
@@ -813,7 +813,6 @@
                     <th data-i18n="colRxnRole" style="width:132px;"></th>
                     <th data-i18n="colRxnCompound"></th>
                     <th data-i18n="colRxnMass"></th>
-                    <th data-i18n="colDetected"></th>
                     <th data-i18n="colRxnPeakRt"></th>
                     <th data-i18n="colRxnAdducts"></th>
                     <th data-i18n="colRxnIso"></th>
@@ -1211,13 +1210,13 @@ const I18N = {
     errIsoNeedFormula: "동위원소 패턴은 분자식 또는 SMILES가 필요합니다.",
     formulaPrefix: "분자식",
     bgSubtracted: "배경 차감",
-    titleRxnDraw: "반응 구조 그리기 · 자동 매칭 (MolPly)",
+    titleRxnDraw: "반응 구조 그리기 · 자동 매칭",
     subRxnDraw: "MolPly에서 반응식(Starting material · Reagent · Product 등)을 그리면 LC-MS에서 각 화합물의 Mass(Adduct)와 피크를 자동 매칭합니다.",
     btnRunRxnMatch: "반응 자동 매칭",
     btnLoadRxnExample: "예시 반응 불러오기 (Suzuki)",
     btnHideEditor: "에디터 접기",
     btnShowEditor: "에디터 펼치기",
-    rxnDrawGuide: "팁: 반응 화살표(→) 왼쪽 = Starting material, 위/아래 = Reagent, 오른쪽 = Product/Byproduct로 자동 분류됩니다. 역할·이름은 아래 표에서 수정할 수 있습니다.",
+    rxnDrawGuide: "팁: 반응 화살표 방향에 따라 시작쪽 = Starting material, 끝쪽 = Product로 자동 분류되며 구분되지 않는 항목은 기본 Etc.로 설정됩니다. 역할·이름은 아래 표에서 수정할 수 있습니다.",
     rxnEmptyHint: "위 MolPly 에디터에서 반응 구조(화합물 + 화살표)를 그리면 Starting material · Reagent · Product 등의 Mass 존재 여부를 자동 매칭합니다.",
     btnRxnApplyNames: "피크 이름 자동 적용",
     btnRxnAddAllEics: "검출 EIC 전체 추가",
@@ -1237,7 +1236,7 @@ const I18N = {
     toastRxnNamesApplied: (n) => `매칭된 ${n}개 피크의 이름을 크로마토그램에 적용했습니다.`,
     toastRxnNamesNone: "UV 피크와 매칭된 검출 화합물이 없습니다.",
     toastRxnEicsAdded: (n) => `검출된 ${n}개 화합물의 EIC를 크로마토그램에 추가했습니다.`,
-    toastRxnSentMonitor: (n) => `${n}개 매칭 구간을 다중 스펙트럼 반응 모니터링에 반영했습니다.`,
+    toastRxnSentMonitor: (n) => `기존 구간을 지우고 ${n}개 매칭 구간을 반응 모니터링에 새로 설정했습니다.`,
     toastRxnExampleLoaded: "Suzuki 반응 예시 구조를 MolPly에 불러왔습니다.",
     btnViewMsShort: "MS",
   },
@@ -1455,13 +1454,13 @@ const I18N = {
     errIsoNeedFormula: "Isotope simulation requires a formula or SMILES.",
     formulaPrefix: "Formula",
     bgSubtracted: "BG Sub",
-    titleRxnDraw: "Reaction Structure · Auto-Match (MolPly)",
+    titleRxnDraw: "Reaction Structure · Auto-Match",
     subRxnDraw: "Draw a reaction scheme (Starting material, Reagent, Product, etc.) in MolPly to automatically detect adduct masses and match LC-MS peaks.",
     btnRunRxnMatch: "Auto-Match Reaction",
     btnLoadRxnExample: "Load Example (Suzuki)",
     btnHideEditor: "Hide Editor",
     btnShowEditor: "Show Editor",
-    rxnDrawGuide: "Tip: Left of arrow (→) = Starting material, above/below = Reagent, right = Product/Byproduct. Edit roles or names directly in the table below.",
+    rxnDrawGuide: "Tip: Molecules are auto-classified by reaction arrow direction (tail = Starting material, head = Product; others default to Etc.). Edit roles or names directly in the table below.",
     rxnEmptyHint: "Draw molecules (and an optional reaction arrow) in MolPly above to automatically check LC-MS masses for Starting material, Reagent, Product, and Byproducts.",
     btnRxnApplyNames: "Apply Peak Names",
     btnRxnAddAllEics: "Overlay Detected EICs",
@@ -1481,7 +1480,7 @@ const I18N = {
     toastRxnNamesApplied: (n) => `Applied matched names to ${n} UV peak(s) on chromatogram.`,
     toastRxnNamesNone: "No detected compounds aligned with UV peaks.",
     toastRxnEicsAdded: (n) => `Added EIC traces for ${n} detected compound(s).`,
-    toastRxnSentMonitor: (n) => `Sent ${n} matched region(s) to Multi-Spectrum Reaction Monitoring.`,
+    toastRxnSentMonitor: (n) => `Cleared previous regions and set ${n} matched region(s) in Reaction Monitoring.`,
     toastRxnExampleLoaded: "Loaded Suzuki reaction example into MolPly.",
     btnViewMsShort: "MS",
   },
@@ -1665,12 +1664,84 @@ function makeUniqueRegionLabel(role, existing) {
 function isGenericRegionLabel(label) {
   return /^Region(\s+\d+)?$/i.test(String(label || "").trim());
 }
+function installMolplyWheelGuard(fr) {
+  if (!fr) return;
+  try {
+    const doc = fr.contentDocument;
+    if (!doc || !doc.defaultView || doc.__molplyWheelGuardInstalled) return;
+    doc.__molplyWheelGuardInstalled = true;
+
+    const style = doc.createElement("style");
+    style.textContent = "html, body, #root { overscroll-behavior: none !important; } * { overscroll-behavior: contain; }";
+    (doc.head || doc.documentElement).appendChild(style);
+
+    const canScrollInDir = (el, dx, dy) => {
+      let cur = el;
+      while (cur && cur !== doc.documentElement && cur !== doc.body) {
+        if (cur.nodeType === 1) {
+          const tag = String(cur.tagName || "").toUpperCase();
+          if (tag === "CANVAS") return false;
+          if (tag === "SVG") {
+            const r = cur.getBoundingClientRect();
+            if (r.width >= 150 && r.height >= 150) return false;
+          }
+          const cs = doc.defaultView.getComputedStyle(cur);
+          const oy = cs.overflowY, ox = cs.overflowX;
+          const scrollY = (oy === "auto" || oy === "scroll") && cur.scrollHeight > cur.clientHeight + 1;
+          const scrollX = (ox === "auto" || ox === "scroll") && cur.scrollWidth > cur.clientWidth + 1;
+          if (scrollY && Math.abs(dy) >= Math.abs(dx)) {
+            if (dy < 0 && cur.scrollTop > 0) return true;
+            if (dy > 0 && cur.scrollTop + cur.clientHeight < cur.scrollHeight - 1) return true;
+            return false;
+          }
+          if (scrollX && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0 && cur.scrollLeft > 0) return true;
+            if (dx > 0 && cur.scrollLeft + cur.clientWidth < cur.scrollWidth - 1) return true;
+            return false;
+          }
+        }
+        cur = cur.parentElement;
+      }
+      return false;
+    };
+
+    doc.addEventListener("wheel", (e) => {
+      if (!canScrollInDir(e.target, e.deltaX, e.deltaY)) {
+        e.preventDefault();
+      }
+    }, { passive: false, capture: true });
+  } catch {
+    // Cross-origin fallback (e.g. local file:// or localhost preview):
+    // lock outer page scroll only while the pointer is inside the iframe (without layout shift)
+    if (fr.__molplyHoverGuardInstalled) return;
+    fr.__molplyHoverGuardInstalled = true;
+    let locked = false, prevOverflow = "", prevPadRight = "";
+    const unlock = () => {
+      if (!locked) return;
+      document.documentElement.style.overflow = prevOverflow;
+      document.documentElement.style.paddingRight = prevPadRight;
+      locked = false;
+    };
+    fr.addEventListener("mouseenter", () => {
+      if (locked) return;
+      const sbw = window.innerWidth - document.documentElement.clientWidth;
+      prevOverflow = document.documentElement.style.overflow;
+      prevPadRight = document.documentElement.style.paddingRight;
+      document.documentElement.style.overflow = "hidden";
+      if (sbw > 0) document.documentElement.style.paddingRight = sbw + "px";
+      locked = true;
+    });
+    fr.addEventListener("mouseleave", unlock);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) unlock(); });
+  }
+}
 function ensureMolplyIframeLoaded() {
   if (EDITION === "stable") return;
   const fr = document.getElementById("molplyFrame");
   if (!fr || fr.getAttribute("src")) return;
   const stEl = document.getElementById("rxnSyncStatus");
   if (stEl) stEl.textContent = t("rxnStatusLoading");
+  fr.addEventListener("load", () => installMolplyWheelGuard(fr));
   fr.src = fr.dataset.src;
 }
 function syncCollapsibleCards() {
@@ -4884,63 +4955,50 @@ function extractMolplyReactionComponents(payload) {
     });
   }
 
-  // Classify roles relative to reaction arrows
-  if (arrows.length > 0 && rawItems.length > 0) {
-    // Sort arrows left-to-right by midpoint X
-    const sortedArrows = arrows.slice().sort((a, b) => ((a.x1 + a.x2) / 2) - ((b.x1 + b.x2) / 2));
-    const firstArr = sortedArrows[0], lastArr = sortedArrows[sortedArrows.length - 1];
-    const isAboveOrBelowArrow = (item, arr) => {
+  // Classify roles strictly by reaction arrow direction (tail -> Starting material, head -> Product; all others -> Etc.)
+  const validArrows = arrows.filter((a) => Math.hypot((a.x2 || 0) - (a.x1 || 0), (a.y2 || 0) - (a.y1 || 0)) >= 8);
+  if (validArrows.length > 0 && rawItems.length > 0) {
+    const classifyAgainstArrow = (item, arr) => {
       const dx = arr.x2 - arr.x1, dy = arr.y2 - arr.y1;
-      const len = Math.max(1, Math.hypot(dx, dy));
+      const len = Math.hypot(dx, dy);
       const ux = dx / len, uy = dy / len;
       const t = (item.cx - arr.x1) * ux + (item.cy - arr.y1) * uy;
-      const perp = Math.abs((item.cx - arr.x1) * (-uy) + (item.cy - arr.y1) * ux);
-      const aMinX = Math.min(arr.x1, arr.x2), aMaxX = Math.max(arr.x1, arr.x2);
-      const strictlyLeft = item.maxX < aMinX - 8;
-      const strictlyRight = item.minX > aMaxX + 8;
-      return !strictlyLeft && !strictlyRight && t >= -0.22 * len && t <= 1.22 * len && perp >= 14;
-    };
-    const sideOfArrow = (item, arr) => {
-      const dx = arr.x2 - arr.x1, dy = arr.y2 - arr.y1;
-      const len = Math.max(1, Math.hypot(dx, dy));
-      const ux = dx / len, uy = dy / len;
-      const t = (item.cx - arr.x1) * ux + (item.cy - arr.y1) * uy;
-      return t < len * 0.5 ? "before" : "after";
+      const corners = [
+        [item.minX, item.minY], [item.maxX, item.minY],
+        [item.minX, item.maxY], [item.maxX, item.maxY],
+      ];
+      let tMin = Infinity, tMax = -Infinity;
+      for (const [x, y] of corners) {
+        const p = (x - arr.x1) * ux + (y - arr.y1) * uy;
+        if (p < tMin) tMin = p;
+        if (p > tMax) tMax = p;
+      }
+      const hasOverlap = tMax > 6 && tMin < len - 6;
+      if (hasOverlap && t >= -0.15 * len && t <= 1.15 * len) return "side";
+      if (t < 0) return "before";
+      if (t > len) return "after";
+      return "side";
     };
 
-    const leftBucket = [], rightBucket = [], midBucket = [];
     rawItems.forEach((it) => {
-      if (sortedArrows.some((arr) => isAboveOrBelowArrow(it, arr))) {
-        it.autoRole = "Reagent";
-      } else if (sideOfArrow(it, firstArr) === "before") {
-        leftBucket.push(it);
-      } else if (sideOfArrow(it, lastArr) === "after") {
-        rightBucket.push(it);
-      } else {
-        midBucket.push(it);
+      let hasBefore = false, hasAfter = false, hasSide = false;
+      for (const arr of validArrows) {
+        const rel = classifyAgainstArrow(it, arr);
+        if (rel === "before") hasBefore = true;
+        else if (rel === "after") hasAfter = true;
+        else hasSide = true;
       }
+      if (hasSide || (hasBefore && hasAfter)) it.autoRole = "Etc.";
+      else if (hasBefore) it.autoRole = "Starting material";
+      else if (hasAfter) it.autoRole = "Product";
+      else it.autoRole = "Etc.";
     });
-    leftBucket.sort((a, b) => a.cx - b.cx);
-    leftBucket.forEach((it, i) => { it.autoRole = i === 0 ? "Starting material" : "Reagent"; });
-    rightBucket.sort((a, b) => a.cx - b.cx);
-    rightBucket.forEach((it, i) => { it.autoRole = i === 0 ? "Product" : "Byproduct"; });
-    midBucket.forEach((it) => { it.autoRole = "Etc."; it.autoHintName = "Intermediate"; });
   } else {
-    // No reaction arrow drawn: infer clean left-to-right defaults
-    rawItems.sort((a, b) => a.cx - b.cx || a.cy - b.cy);
-    if (rawItems.length === 1) {
-      rawItems[0].autoRole = "Product";
-    } else if (rawItems.length === 2) {
-      rawItems[0].autoRole = "Starting material";
-      rawItems[1].autoRole = "Product";
-    } else {
-      rawItems.forEach((it, i) => {
-        it.autoRole = i === 0 ? "Starting material" : i === rawItems.length - 1 ? "Product" : "Reagent";
-      });
-    }
+    // No reaction arrow drawn: default every structure to Etc.
+    rawItems.forEach((it) => { it.autoRole = "Etc."; });
   }
 
-  // Also check text annotations (e.g. "Pd(PPh3)4, K2CO3, PhB(OH)2") for valid reagent formulas
+  // Also check text annotations (e.g. "Pd(PPh3)4, K2CO3, PhB(OH)2") for valid reagent formulas (default role: Etc.)
   const textAnns = anns.filter((a) => a.type === "text" && a.text);
   for (const ta of textAnns) {
     const tokens = String(ta.text).split(/[\n,;/+]+/).map((s) => s.trim()).filter(Boolean);
@@ -4951,7 +5009,7 @@ function extractMolplyReactionComponents(payload) {
         if (info?.exact > 15) {
           rawItems.push({
             smiles: null, query: tok, source: "text",
-            autoRole: "Reagent", autoHintName: tok,
+            autoRole: "Etc.", autoHintName: tok,
           });
         }
       } catch {}
@@ -5093,11 +5151,6 @@ function renderRxnMatchResults() {
     const formulaTxt = m?.info?.formula || "-";
     const massTxt = m?.info?.exact ? `${m.info.exact.toFixed(2)}` : "-";
     const smiShort = it.smiles ? (it.smiles.length > 18 ? it.smiles.slice(0, 17) + "…" : it.smiles) : (it.source === "text" ? "Text" : "");
-    const statusHtml = m?.error
-      ? `<span class="badge" style="background:#fff1f2;color:var(--rose);">${m.error}</span>`
-      : ok
-        ? `<span class="badge badge-green">${t("rxnFoundBadge")}</span>`
-        : `<span style="color:#94a3b8;font-size:11px;">${t("rxnNotFoundBadge")}</span>`;
     let peakHtml = `<span style="color:#94a3b8;">-</span>`;
     if (ok && m.best?.bestRt !== null) {
       if (m.matchedPeak) {
@@ -5108,11 +5161,13 @@ function renderRxnMatchResults() {
       }
     }
     const extraHits = ok && m.hits.length > 2 ? ` <span class="badge mono" style="background:#f1f5f9;color:#64748b;" title="${m.hits.slice(2).map((h) => `${h.adduct} ${h.mzEx.toFixed(2)}`).join(', ')}">+${m.hits.length - 2}</span>` : "";
-    const adductHtml = ok
-      ? m.hits.slice(0, 2).map((h, hi) =>
-          `<span class="badge mono" style="margin:1px 2px;background:${hi === 0 ? '#ecfdf5' : '#f8fafc'};color:${hi === 0 ? '#047857' : '#475569'};border:1px solid ${hi === 0 ? '#a7f3d0' : '#e2e8f0'};">${h.adduct} ${h.mzEx.toFixed(2)}</span>`
-        ).join("") + extraHits
-      : (m?.best ? `<span class="mono" style="color:#94a3b8;font-size:11px;">${m.best.adduct} ${m.best.mzEx.toFixed(2)}</span>` : "-");
+    const adductHtml = m?.error
+      ? `<span class="badge" style="background:#fff1f2;color:var(--rose);">${m.error}</span>`
+      : ok
+        ? m.hits.slice(0, 2).map((h, hi) =>
+            `<span class="badge mono" style="margin:1px 2px;background:${hi === 0 ? '#ecfdf5' : '#f8fafc'};color:${hi === 0 ? '#047857' : '#475569'};border:1px solid ${hi === 0 ? '#a7f3d0' : '#e2e8f0'};">${h.adduct} ${h.mzEx.toFixed(2)}</span>`
+          ).join("") + extraHits
+        : (m?.best ? `<span class="mono" style="color:#94a3b8;font-size:11px;">${m.best.adduct} ${m.best.mzEx.toFixed(2)}</span>` : "-");
     const isoHtml = (ok && m.isoCosine !== null)
       ? `<span class="badge badge-teal mono">${(m.isoCosine * 100).toFixed(1)}%</span>${m.hasHal ? ` <span class="badge badge-amber" style="font-size:9.5px;">Br/Cl</span>` : ""}`
       : `<span style="color:#cbd5e1;">-</span>`;
@@ -5135,9 +5190,8 @@ function renderRxnMatchResults() {
         ${smiShort ? `<div class="mono" style="font-size:10px;color:#94a3b8;margin-top:2px;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${String(it.smiles || it.query).replace(/"/g, "&quot;")}">${smiShort}</div>` : ""}
       </td>
       <td class="mono" style="white-space:nowrap;"><strong>${formulaTxt}</strong><div style="font-size:10px;color:#64748b;">Exact ${massTxt}</div></td>
-      <td style="white-space:nowrap;">${statusHtml}</td>
       <td style="white-space:nowrap;">${peakHtml}</td>
-      <td style="max-width:210px;">${adductHtml}</td>
+      <td style="max-width:260px;">${adductHtml}</td>
       <td style="white-space:nowrap;">${isoHtml}</td>
       <td style="text-align:right;white-space:nowrap;">${actionsHtml}</td>
     </tr>`;
@@ -5229,20 +5283,18 @@ function overlayRxnDetectedEics() {
 function sendRxnToMonitoring() {
   const det = state.rxnItems.filter((it) => it.match?.isDetected && it.match?.best?.bestRt !== null);
   if (!det.length) { toast(t("toastRxnNamesNone"), true); return; }
-  const list = getActiveRegions(state.activeFolder);
-  let added = 0;
+  const nextList = [];
   det.forEach((it, idx) => {
     const pk = it.match.matchedPeak;
     const rt0 = +(pk ? pk.rt_start : Math.max(0, it.match.best.bestRt - 0.20)).toFixed(2);
     const rt1 = +(pk ? pk.rt_end : (it.match.best.bestRt + 0.20)).toFixed(2);
-    const existing = list.find((r) => Math.min(r.rt_end, rt1) - Math.max(r.rt_start, rt0) > 0.08);
+    const existing = nextList.find((r) => Math.min(r.rt_end, rt1) - Math.max(r.rt_start, rt0) > 0.08);
     if (existing) {
       existing.role = it.role;
       existing.label = it.name || it.role;
       existing.visible = true;
-      added++;
     } else {
-      list.push({
+      nextList.push({
         id: "rp_" + Date.now() + "_" + idx,
         role: it.role,
         label: it.name || it.role,
@@ -5250,14 +5302,14 @@ function sendRxnToMonitoring() {
         rt_end: rt1,
         visible: true,
       });
-      added++;
     }
   });
+  setActiveRegions(nextList, state.activeFolder);
   state.cmpShowRegions = true;
   state.openCards.reaction = true;
   syncCollapsibleCards();
   renderCompareTab();
-  toast(t("toastRxnSentMonitor")(added));
+  toast(t("toastRxnSentMonitor")(nextList.length));
 }
 
 function loadSuzukiExampleIntoMolply() {
@@ -5279,6 +5331,7 @@ function handleMolplyMessage(event) {
   if (!d || typeof d !== "object") return;
   if (d.type === "molply:ready") {
     state.rxnMeta.connected = true;
+    installMolplyWheelGuard(document.getElementById("molplyFrame"));
     const stEl = document.getElementById("rxnSyncStatus");
     if (stEl) stEl.textContent = t("rxnStatusReady")(state.rxnItems.length, state.rxnMeta.arrows);
     return;
