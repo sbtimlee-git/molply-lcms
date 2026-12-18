@@ -752,8 +752,8 @@
         </div>
       </div>
 
-      <!-- REACTION STRUCTURE DRAWING & AUTO-MATCH (MOLPLY IFRAME - DEV) -->
-      <div class="card dev-only collapsible-card collapsed" id="rxnDrawCard">
+      <!-- REACTION STRUCTURE DRAWING & AUTO-MATCH (MOLPLY IFRAME) -->
+      <div class="card collapsible-card collapsed" id="rxnDrawCard">
         <div class="card-head collapsible-head" onclick="toggleCardCollapse('rxnDraw')">
           <div>
             <div class="card-title">
@@ -1738,7 +1738,6 @@ function installMolplyWheelGuard(fr) {
   }
 }
 function ensureMolplyIframeLoaded() {
-  if (EDITION === "stable") return;
   const fr = document.getElementById("molplyFrame");
   if (!fr || fr.getAttribute("src")) return;
   const stEl = document.getElementById("rxnSyncStatus");
@@ -6874,25 +6873,23 @@ async function boot() {
 
   document.getElementById("btnToggleAcq").onclick = () => document.getElementById("rawAcqPre").classList.toggle("hidden");
 
-  if (EDITION !== "stable") {
-    window.addEventListener("message", handleMolplyMessage);
-    document.getElementById("btnRunRxnMatch")?.addEventListener("click", () => {
-      if (state.rxnMeta.lastPayload) extractMolplyReactionComponents(state.rxnMeta.lastPayload);
-      runReactionAutoMatch(true);
-    });
-    document.getElementById("selRxnPol")?.addEventListener("change", () => { if (state.rxnItems.length) runReactionAutoMatch(false); });
-    document.getElementById("inRxnTol")?.addEventListener("change", () => { if (state.rxnItems.length) runReactionAutoMatch(false); });
-    document.getElementById("btnLoadRxnExample")?.addEventListener("click", loadSuzukiExampleIntoMolply);
-    document.getElementById("btnToggleMolplyEditor")?.addEventListener("click", () => {
-      state.rxnMeta.editorOpen = !state.rxnMeta.editorOpen;
-      document.getElementById("molplyEditorWrap")?.classList.toggle("hidden", !state.rxnMeta.editorOpen);
-      const b = document.getElementById("btnToggleMolplyEditor");
-      if (b) b.textContent = state.rxnMeta.editorOpen ? t("btnHideEditor") : t("btnShowEditor");
-    });
-    document.getElementById("btnRxnApplyNames")?.addEventListener("click", applyRxnPeakNames);
-    document.getElementById("btnRxnAddAllEics")?.addEventListener("click", overlayRxnDetectedEics);
-    document.getElementById("btnRxnSendMonitor")?.addEventListener("click", sendRxnToMonitoring);
-  }
+  window.addEventListener("message", handleMolplyMessage);
+  document.getElementById("btnRunRxnMatch")?.addEventListener("click", () => {
+    if (state.rxnMeta.lastPayload) extractMolplyReactionComponents(state.rxnMeta.lastPayload);
+    runReactionAutoMatch(true);
+  });
+  document.getElementById("selRxnPol")?.addEventListener("change", () => { if (state.rxnItems.length) runReactionAutoMatch(false); });
+  document.getElementById("inRxnTol")?.addEventListener("change", () => { if (state.rxnItems.length) runReactionAutoMatch(false); });
+  document.getElementById("btnLoadRxnExample")?.addEventListener("click", loadSuzukiExampleIntoMolply);
+  document.getElementById("btnToggleMolplyEditor")?.addEventListener("click", () => {
+    state.rxnMeta.editorOpen = !state.rxnMeta.editorOpen;
+    document.getElementById("molplyEditorWrap")?.classList.toggle("hidden", !state.rxnMeta.editorOpen);
+    const b = document.getElementById("btnToggleMolplyEditor");
+    if (b) b.textContent = state.rxnMeta.editorOpen ? t("btnHideEditor") : t("btnShowEditor");
+  });
+  document.getElementById("btnRxnApplyNames")?.addEventListener("click", applyRxnPeakNames);
+  document.getElementById("btnRxnAddAllEics")?.addEventListener("click", overlayRxnDetectedEics);
+  document.getElementById("btnRxnSendMonitor")?.addEventListener("click", sendRxnToMonitoring);
 
   initCanvasInteractions();
   window.addEventListener("resize", () => refreshAll());
